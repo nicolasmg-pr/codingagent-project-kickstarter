@@ -1,0 +1,34 @@
+{
+  "name": "project-kickstart",
+  "version": "1.0.0",
+  "description": "Start projects with clean structure and token-saving best practices: curated AGENTS.md, docs/ folder, lightweight subagents, context hygiene, fresh-docs habit, and feature-boundary discipline.",
+  "author": {
+    "name": "Nicolas Mendez Gonzalez (Niko)",
+    "email": "nicolas.mendez.gonzalez@gmail.com",
+    "url": "https://github.com/nicolasmg-pr"
+  },
+  "homepage": "https://github.com/nicolasmg-pr/claudecode-project-kickstarter",
+  "repository": "https://github.com/nicolasmg-pr/claudecode-project-kickstarter",
+  "license": "MIT",
+  "keywords": [
+    "scaffolding",
+    "token-saving",
+    "context-hygiene",
+    "git-workflow",
+    "project-setup"
+  ],
+  "skills": "./skills",
+  "interface": {
+    "displayName": "Project Kickstart",
+    "shortDescription": "Clean project & token hygiene",
+    "longDescription": "Start projects with clean structure and token-saving best practices: curated AGENTS.md/CLAUDE.md, docs/ folder, lightweight subagents, context hygiene, fresh-docs habit, and feature-boundary discipline.",
+    "developerName": "Nicolas Mendez Gonzalez (Niko)",
+    "category": "Developer Tools",
+    "capabilities": ["Interactive"],
+    "defaultPrompt": [
+      "Kickstart a new project with clean structure and AGENTS.md",
+      "Start a new feature branch with clean session context",
+      "Audit this session and project setup for token waste"
+    ]
+  }
+}

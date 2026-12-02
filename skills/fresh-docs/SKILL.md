@@ -10,7 +10,7 @@ Rule: **never assume training knowledge is current for anything framework-relate
 ## The loop: search → paste → cite
 
 1. Pin the version: read `package.json` / lockfile / `requirements.txt` to know exactly what the project uses.
-2. WebSearch for the official docs page covering the task; WebFetch that page. Official docs over blog posts.
+2. Search the web for the official docs page covering the task and fetch its contents using your web search/fetch tools. Official docs over blog posts.
 3. Paste the relevant snippet into the working context and cite the source URL.
 4. Durable snippet (needed across sessions)? Save it to `docs/` as a small scoped file: one topic, source URL, date fetched.
 5. Write code that matches the fetched docs, not memory. If the docs describe a newer version than the project uses, flag the mismatch before coding.

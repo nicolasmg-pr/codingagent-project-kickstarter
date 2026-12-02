@@ -1,7 +1,7 @@
 {
   "name": "project-kickstart",
   "displayName": "Project Kickstart",
-  "description": "Start projects with good structure and token-saving best practices: curated CLAUDE.md, docs/ folder, cheap Haiku subagents, context hygiene, fresh-docs habit, and feature-boundary discipline.",
+  "description": "Start projects with clean structure and token-saving best practices: curated AGENTS.md/CLAUDE.md, docs/ folder, cheap Haiku subagents, context hygiene, fresh-docs habit, and feature-boundary discipline.",
   "author": {
     "name": "Nicolas Mendez Gonzalez (Niko)",
     "email": "nicolas.mendez.gonzalez@gmail.com",
@@ -10,5 +10,5 @@
   "repository": "https://github.com/nicolasmg-pr/claudecode-project-kickstarter",
   "homepage": "https://github.com/nicolasmg-pr/claudecode-project-kickstarter",
   "license": "MIT",
-  "keywords": ["scaffolding", "token-saving", "context-hygiene", "git-workflow", "project-setup"]
+  "keywords": ["scaffolding", "token-saving", "context-hygiene", "git-workflow", "project-setup", "multi-agent"]
 }

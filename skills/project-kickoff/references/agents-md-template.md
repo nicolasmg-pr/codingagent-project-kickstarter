@@ -1,6 +1,8 @@
-# CLAUDE.md template
+# AGENTS.md / CLAUDE.md template
 
 Fill in, prune sections that do not apply, keep under ~60 lines total. English only.
+
+Write to `AGENTS.md` as the single source of truth (Antigravity, Codex, OpenCode, Cursor). If the project also uses Claude Code, add a one-line `CLAUDE.md` containing `@AGENTS.md`.
 
 ```markdown
 # <Project Name>
@@ -40,11 +42,11 @@ Fill in, prune sections that do not apply, keep under ~60 lines total. English o
 
 ## Working agreements
 
-- New feature = /clear + new git branch (short kebab-case name).
+- New feature = fresh session (/clear, /new, or new chat) + new git branch (short kebab-case name).
 - Framework work: fetch current official docs first (search → paste → cite into docs/).
 - Delegate: test-runner after changes, lint-fixer before commits, commit-writer for messages.
 - Repeated + expensive + staleness-tolerant work gets cached or pooled; state the TTL or invalidation event when adding one.
-- Long session: guided /compact with explicit keep/discard instructions.
+- Long session: guided /compact (or explicit keep/discard handoff summary into a fresh session).
 
 ## Boundaries
 

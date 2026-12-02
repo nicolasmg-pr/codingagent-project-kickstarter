@@ -75,6 +75,6 @@ Cut: <n> polish findings.
 
 ## Record it
 
-- Blocker or Should-fix that reveals a standing rule (a validation boundary, an authz helper, a prompt-caching order) → one line in CLAUDE.md under Engineering standards.
+- Blocker or Should-fix that reveals a standing rule (a validation boundary, an authz helper, a prompt-caching order) → one line in `AGENTS.md` (or `CLAUDE.md`) under Engineering standards.
 - Everything else stays in the commit message. Long rationale goes to `docs/`.
-- Findings the user deferred → list them in the PR description, not in CLAUDE.md.
+- Findings the user deferred → list them in the PR description, not in `AGENTS.md` / `CLAUDE.md`.

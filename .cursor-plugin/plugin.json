@@ -1,0 +1,25 @@
+{
+  "$schema": "https://cursor.com/schemas/plugin/1.0.0/plugin.schema.json",
+  "name": "project-kickstart",
+  "displayName": "Project Kickstart",
+  "version": "1.0.0",
+  "description": "Start projects with clean structure and token-saving best practices: curated AGENTS.md/CLAUDE.md, docs/ folder, fast subagents, context hygiene, fresh-docs habit, and feature-boundary discipline.",
+  "author": {
+    "name": "Nicolas Mendez Gonzalez (Niko)",
+    "email": "nicolas.mendez.gonzalez@gmail.com",
+    "url": "https://github.com/nicolasmg-pr"
+  },
+  "homepage": "https://github.com/nicolasmg-pr/claudecode-project-kickstarter",
+  "repository": "https://github.com/nicolasmg-pr/claudecode-project-kickstarter",
+  "license": "MIT",
+  "category": "Developer Tools",
+  "keywords": [
+    "scaffolding",
+    "token-saving",
+    "context-hygiene",
+    "git-workflow",
+    "project-setup"
+  ],
+  "skills": "./skills",
+  "agents": "./.cursor/agents"
+}

@@ -60,4 +60,4 @@ Report before/after: latency, cost, hit rate. No measurement → the cache is un
 
 ## Record it
 
-When a cache is added, add one line to CLAUDE.md under Engineering standards naming the layer, the key shape, and the invalidation rule. Longer rationale goes to `docs/`.
+When a cache is added, add one line to `AGENTS.md` (or `CLAUDE.md`) under Engineering standards naming the layer, the key shape, and the invalidation rule. Longer rationale goes to `docs/`.
