@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "./hooks/rtk-rewrite.sh",
+            "command": "./hooks/rtk-antigravity.sh",
             "timeout": 5
           }
         ]

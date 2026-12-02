@@ -2,7 +2,7 @@
 
 Fill in, prune sections that do not apply, keep under ~60 lines total. English only.
 
-Write to `AGENTS.md` as the single source of truth (Antigravity, Codex, OpenCode, Cursor). If the project also uses Claude Code, add a one-line `CLAUDE.md` containing `@AGENTS.md`.
+Write to `AGENTS.md` as the single source of truth (Antigravity, Codex, OpenCode, Cursor, GitHub Copilot). If the project also uses Claude Code, add a one-line `CLAUDE.md` containing `@AGENTS.md`.
 
 ```markdown
 # <Project Name>

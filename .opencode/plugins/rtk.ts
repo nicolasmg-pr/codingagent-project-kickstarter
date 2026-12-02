@@ -50,10 +50,12 @@ export const RtkOpenCodePlugin: Plugin = async ({ $ }) => {
 
       try {
         const result = await $`${rtkBin} rewrite ${command}`.quiet().nothrow()
+        if (result.exitCode !== 0 && result.exitCode !== 3) return
         let rewritten = String(result.stdout).trim()
         if (rewritten && rewritten !== command) {
-          if (!onPath && rewritten.startsWith("rtk ")) {
-            rewritten = `${rtkBin} ${rewritten.slice(4)}`
+          if (!onPath) {
+            const quotedBin = /[\s"'\\]/.test(rtkBin) ? `'${rtkBin.replace(/'/g, `'\\''`)}'` : rtkBin
+            rewritten = rewritten.replace(/(^|(?:&&|\|\||;|\|)\s*)rtk(?=\s)/g, `$1${quotedBin}`)
           }
           ;(args as Record<string, unknown>).command = rewritten
         }

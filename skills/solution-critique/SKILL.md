@@ -17,22 +17,22 @@ Critique only what this phase actually changed. No architecture rewrites, no unr
 3. Name the surfaces in one line each: user surface (UI / CLI / API / none), trust boundary (who sends input, who reads output), deploy surface (long-running service / serverless / job / none), model surface (LLM calls, tools, retrieval, or none).
 4. State which lenses apply. A lens with no surface is skipped explicitly, not silently: "no LLM call in this diff → prompt-engineering lens skipped."
 
-## Step 2 — Run the three lenses
+## Step 2 — Run the four lenses
 
 Work them in order. Each finding needs a `file:line`, a concrete failure, and a fix that fits this codebase.
 
 | Lens | Asks | Checklist |
 |------|------|-----------|
-| Usability | Can someone use this without reading the source? Wrong input, empty state, slow call, destructive action. | [references/usability.md](usability.md) |
-| Security | What does a hostile input do here? Secrets, authz, injection, exposure. | [references/security.md](security.md) |
-| Operability | Will this deploy, restart, and be debuggable in production? Readiness, startup order, shutdown, structured logs. | [references/operability.md](operability.md) |
-| Prompt engineering | Is every model call cheap, deterministic enough, and hard to hijack? | [references/prompt-engineering.md](prompt-engineering.md) |
+| Usability | Can someone use this without reading the source? Wrong input, empty state, slow call, destructive action. | [references/usability.md](references/usability.md) |
+| Security | What does a hostile input do here? Secrets, authz, injection, exposure. | [references/security.md](references/security.md) |
+| Operability | Will this deploy, restart, and be debuggable in production? Readiness, startup order, shutdown, structured logs. | [references/operability.md](references/operability.md) |
+| Prompt engineering | Is every model call cheap, deterministic enough, and hard to hijack? | [references/prompt-engineering.md](references/prompt-engineering.md) |
 
 Rules while reviewing:
 
 - Reproduce before reporting. Name the input and the observed or traced result. Cannot construct a failing input → drop the finding.
 - Speculative severity is not severity. "Could theoretically" → drop it or demote it to Polish.
-- Deep security pass on auth, crypto, or payment code → also run the built-in `/security-review`, then merge its findings into this report instead of duplicating them.
+- Deep security pass on auth, crypto, or payment code → also run the built-in `/security-review` (if available in your coding agent, e.g. Claude Code), then merge its findings into this report instead of duplicating them.
 - Repeated LLM or DB cost showing up as a finding → caching-strategy skill. Weak retrieval → retrieval-quality skill. UI craft → frontend-design / emil-design-eng.
 
 ## Step 3 — Rank

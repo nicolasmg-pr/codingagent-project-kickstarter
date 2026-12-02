@@ -11,7 +11,7 @@ A multi-agent plugin (`project-kickstart`, marketplace `niko-plugins`) supportin
 ```bash
 claude plugin validate . --strict   # Claude Code
 agy plugin validate .               # Antigravity
-bash -n install.sh hooks/rtk-claude.sh .antigravity-plugin/hooks/rtk-rewrite.sh .cursor/hooks/rtk-cursor.sh com.github.copilot/hooks/rtk-copilot.sh
+bash -n install.sh hooks/rtk-claude.sh hooks/rtk-antigravity.sh .cursor/hooks/rtk-cursor.sh com.github.copilot/hooks/rtk-copilot.sh
 ./install.sh all --dry-run
 ```
 
@@ -20,15 +20,15 @@ Run validation after any change to manifests, `skills/*/SKILL.md`, subagent file
 ## Structure
 
 - `plugin.json` — Agent Plugins 1.0 universal manifest (`agent-plugins.org` closed schema + `extensions.com.openai` + `extensions.com.github.copilot`)
-- `.claude-plugin/` + `hooks/hooks.json` — Claude Code manifests and `PreToolUse` RTK hook
-- `.antigravity-plugin/` — Antigravity native `plugin.json`, `agents/*.md` (`subagent: true`, native tool names), and `hooks.json` + `hooks/rtk-rewrite.sh` (`PreToolUse` RTK rewrite)
+- `.claude-plugin/` + `.claude/agents/` + `hooks/hooks.json` — Claude Code manifests, subagents (`model: haiku`), and `PreToolUse` RTK hook
+- `.antigravity-plugin/plugin.json`, `.antigravity/agents/*.md` (`subagent: true`, `model: flash`, native tool names), and root `hooks.json` + `hooks/rtk-antigravity.sh` (`PreToolUse` RTK rewrite)
 - `.opencode/` — OpenCode `agents/*.md` (`mode: subagent`, provider-agnostic) and `plugins/rtk.ts` (`tool.execute.before` RTK plugin)
 - `.cursor-plugin/` + `.cursor/` — Cursor manifests, `agents/*.md` (`model: fast`), and `hooks.json` + `hooks/rtk-cursor.sh`
 - `.codex-plugin/` + `.agents/plugins/marketplace.json` + `.codex/agents/*.toml` — Codex manifests and TOML subagents
 - `com.github.copilot/` — GitHub Copilot `agents/*.agent.md` and `hooks/hooks.json` + `hooks/rtk-copilot.sh`
 - `skills/<name>/SKILL.md` — shared Agent Skills: YAML frontmatter (`name`, `description`, optional `argument-hint`) + numbered-step instructions
-- `skills/<name>/references/` — supporting templates/docs a skill links to by relative path (e.g. `[references/foo.md](foo.md)`, matching this repo's convention)
-- `agents/<name>.md` — Claude Code root subagents: frontmatter (`name`, `description`, `tools`, `model: haiku`) + a short system prompt
+- `skills/<name>/references/` — supporting templates/docs a skill links to by relative path (e.g. `[references/foo.md](references/foo.md)`, matching this repo's convention)
+- `.claude/agents/<name>.md` — Claude Code subagents: frontmatter (`name`, `description`, `tools`, `model: haiku`) + a short system prompt
 - `install.sh` — cross-agent installer that auto-discovers all `skills/*/` and `agents/*.md` and installs native RTK hooks/plugins
 
 `.claude-plugin/plugin.json` intentionally omits `version` — every commit to `main` is treated as a new version in Claude Code (`/plugin update project-kickstart`).
@@ -37,7 +37,7 @@ Run validation after any change to manifests, `skills/*/SKILL.md`, subagent file
 
 - All generated skill/agent/template content is **English only** — the project-kickoff skill enforces this for downstream projects, and it applies here too (non-English tokenizes ~26-30% worse).
 - `SKILL.md` files are lean and imperative (numbered steps, not prose explanation). Keep that style when editing them.
-- Keep all six agent subagent sets (`agents/`, `.antigravity-plugin/agents/`, `.opencode/agents/`, `.cursor/agents/`, `.codex/agents/`, `com.github.copilot/agents/`) in sync when changing `test-runner`, `lint-fixer`, or `commit-writer` instructions. Keep them pinned to cheap/fast tiers and minimal permissions.
+- Keep all six agent subagent sets (`.claude/agents/`, `.antigravity/agents/`, `.opencode/agents/`, `.cursor/agents/`, `.codex/agents/`, `com.github.copilot/agents/`) in sync when changing `test-runner`, `lint-fixer`, or `commit-writer` instructions. Keep them pinned to cheap/fast tiers and minimal permissions.
 - Every RTK hook/plugin must fail-safe (silent no-op) when the `rtk` binary is absent, and must never auto-approve mutating or unsandboxed commands.
 - Skills must not encourage roleplay hierarchies (PM/Scrum Master/senior-junior simulation) or reliance on unguided auto-compaction — both are explicit anti-patterns this plugin's `context-hygiene` and `feature-start` skills push back on. Keep new skills consistent with that stance.
 - Reference templates (`skills/project-kickoff/references/*.md`) are templates *for other projects'* `AGENTS.md`/`CLAUDE.md`/`docs/` — don't confuse their content rules (e.g. "under 60 lines") with rules for this repo's own files.

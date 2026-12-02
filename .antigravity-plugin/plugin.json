@@ -3,6 +3,8 @@
   "displayName": "Project Kickstart",
   "version": "1.1.0",
   "description": "Start projects with clean structure and token-saving best practices: curated AGENTS.md, docs/ folder, lightweight subagents, RTK hook, Caveman skill, context hygiene, fresh-docs habit, and feature-boundary discipline.",
+  "license": "MIT",
+  "keywords": ["scaffolding", "token-saving", "rtk", "caveman", "context-hygiene", "git-workflow", "project-setup", "multi-agent"],
   "suggestedPrompts": [
     "Kickstart a new project with clean structure and AGENTS.md",
     "Start a new feature branch with clean session context",

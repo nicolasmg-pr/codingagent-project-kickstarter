@@ -12,9 +12,9 @@ for skill_dir in "${SCRIPT_DIR}/skills"/*; do
   fi
 done
 
-# Auto-discover subagents from root agents/*.md
+# Auto-discover subagents from .claude/agents/*.md
 AGENTS=()
-for agent_file in "${SCRIPT_DIR}/agents"/*.md; do
+for agent_file in "${SCRIPT_DIR}/.claude/agents"/*.md; do
   if [[ -f "$agent_file" ]]; then
     AGENTS+=("$(basename "$agent_file" .md)")
   fi
@@ -109,6 +109,27 @@ remove_item() {
   fi
 }
 
+json_escape() {
+  local s="$1"
+  s="${s//\\/\\\\}"
+  s="${s//\"/\\\"}"
+  printf '%s' "$s"
+}
+
+write_file_content() {
+  local dst="$1"
+  local content="$2"
+  run_cmd mkdir -p "$(dirname "$dst")"
+  if [[ -e "$dst" || -L "$dst" ]]; then
+    run_cmd rm -rf "$dst"
+  fi
+  if [[ "$DRY_RUN" -eq 1 ]]; then
+    printf '[dry-run] write %q\n' "$dst"
+  else
+    printf '%s\n' "$content" > "$dst"
+  fi
+}
+
 install_skills_dir() {
   local skills_root="$1"
   for skill in "${SKILLS[@]}"; do
@@ -150,12 +171,13 @@ handle_claude() {
   if [[ "$ACTION" == "install" ]]; then
     log "-> Claude Code (${base}): ${#SKILLS[@]} skills, ${#AGENTS[@]} agents"
     install_skills_dir "${base}/skills"
-    install_agents_dir "${SCRIPT_DIR}/agents" "${base}/agents" "md"
+    install_agents_dir "${SCRIPT_DIR}/.claude/agents" "${base}/agents" "md"
     if [[ "$SKIP_RTK" -eq 0 ]]; then
       if [[ "$SCOPE" == "global" && -n "$RTK_BIN" ]]; then
         run_cmd "$RTK_BIN" init -g --auto-patch --no-trust-filters </dev/null
       else
         install_item "${SCRIPT_DIR}/hooks/rtk-claude.sh" "${base}/hooks/rtk-claude.sh"
+        log "   Note: installed ${base}/hooks/rtk-claude.sh; wire it under PreToolUse (matcher: Bash) in ${base}/settings.json (or run 'rtk init -g --auto-patch' once rtk is installed)."
       fi
     fi
   else
@@ -178,10 +200,10 @@ handle_antigravity() {
     install_item "${SCRIPT_DIR}/.antigravity-plugin/plugin.json" "${plugin_dir}/plugin.json"
     install_item "${SCRIPT_DIR}/README.md" "${plugin_dir}/README.md"
     install_skills_dir "${plugin_dir}/skills"
-    install_agents_dir "${SCRIPT_DIR}/.antigravity-plugin/agents" "${plugin_dir}/agents" "md"
+    install_agents_dir "${SCRIPT_DIR}/.antigravity/agents" "${plugin_dir}/agents" "md"
     if [[ "$SKIP_RTK" -eq 0 ]]; then
-      install_item "${SCRIPT_DIR}/.antigravity-plugin/hooks.json" "${plugin_dir}/hooks.json"
-      install_item "${SCRIPT_DIR}/.antigravity-plugin/hooks/rtk-rewrite.sh" "${plugin_dir}/hooks/rtk-rewrite.sh"
+      install_item "${SCRIPT_DIR}/hooks.json" "${plugin_dir}/hooks.json"
+      install_item "${SCRIPT_DIR}/hooks/rtk-antigravity.sh" "${plugin_dir}/hooks/rtk-antigravity.sh"
     fi
   else
     log "-> Uninstalling Antigravity (${plugin_dir})"
@@ -224,12 +246,35 @@ handle_cursor() {
     install_agents_dir "${SCRIPT_DIR}/.cursor/agents" "${base}/agents" "md"
     if [[ "$SKIP_RTK" -eq 0 ]]; then
       install_item "${SCRIPT_DIR}/.cursor/hooks/rtk-cursor.sh" "${base}/hooks/rtk-cursor.sh"
+      local cursor_cmd
+      if [[ "$SCOPE" == "global" ]]; then
+        cursor_cmd="./hooks/rtk-cursor.sh"
+      else
+        cursor_cmd=".cursor/hooks/rtk-cursor.sh"
+      fi
       if [[ ! -e "${base}/hooks.json" ]]; then
-        install_item "${SCRIPT_DIR}/.cursor/hooks.json" "${base}/hooks.json"
+        if [[ "$SCOPE" == "global" ]]; then
+          install_item "${SCRIPT_DIR}/.cursor/hooks.json" "${base}/hooks.json"
+        else
+          write_file_content "${base}/hooks.json" "$(cat <<EOF
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "command": "${cursor_cmd}",
+        "matcher": "Shell"
+      }
+    ]
+  }
+}
+EOF
+)"
+        fi
       elif [[ "$SCOPE" == "global" && -n "$RTK_BIN" ]]; then
         run_cmd "$RTK_BIN" init -g --agent cursor --auto-patch --no-trust-filters </dev/null
       else
-        log "   Note: ${base}/hooks.json already exists; add ./hooks/rtk-cursor.sh under preToolUse (matcher: Shell) to enable RTK."
+        log "   Note: ${base}/hooks.json already exists; add ${cursor_cmd} under preToolUse (matcher: Shell) to enable RTK."
       fi
     fi
   else
@@ -237,6 +282,9 @@ handle_cursor() {
     remove_skills_dir "${base}/skills"
     remove_agents_dir "${base}/agents" "md"
     remove_item "${base}/hooks/rtk-cursor.sh"
+    if [[ -f "${base}/hooks.json" ]] && grep -q "rtk-cursor\.sh" "${base}/hooks.json" 2>/dev/null; then
+      log "   Note: ${base}/hooks.json still references rtk-cursor.sh; remove that entry if no longer needed."
+    fi
   fi
 }
 
@@ -284,7 +332,40 @@ handle_copilot() {
     install_agents_dir "${SCRIPT_DIR}/com.github.copilot/agents" "${base}/agents" "agent.md"
     if [[ "$SKIP_RTK" -eq 0 ]]; then
       install_item "${SCRIPT_DIR}/com.github.copilot/hooks/rtk-copilot.sh" "${base}/hooks/rtk-copilot.sh"
-      install_item "${SCRIPT_DIR}/com.github.copilot/hooks/hooks.json" "${base}/hooks/rtk-rewrite.json"
+      local copilot_cmd copilot_cmd_json
+      if [[ "$SCOPE" == "global" ]]; then
+        copilot_cmd="${base}/hooks/rtk-copilot.sh"
+        if [[ "$copilot_cmd" == *" "* ]]; then
+          copilot_cmd="\"${copilot_cmd}\""
+        fi
+      else
+        copilot_cmd=".github/hooks/rtk-copilot.sh"
+      fi
+      copilot_cmd_json="$(json_escape "$copilot_cmd")"
+      write_file_content "${base}/hooks/rtk-rewrite.json" "$(cat <<EOF
+{
+  "version": 1,
+  "hooks": {
+    "PreToolUse": [
+      {
+        "type": "command",
+        "command": "${copilot_cmd_json}",
+        "cwd": ".",
+        "timeout": 5
+      }
+    ],
+    "preToolUse": [
+      {
+        "type": "command",
+        "bash": "${copilot_cmd_json}",
+        "cwd": ".",
+        "timeoutSec": 5
+      }
+    ]
+  }
+}
+EOF
+)"
     fi
   else
     log "-> Uninstalling GitHub Copilot (${base})"

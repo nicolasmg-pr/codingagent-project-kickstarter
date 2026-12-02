@@ -1,6 +1,7 @@
 ---
 name: lint-fixer
 description: Runs the linter/formatter and fixes trivial violations (style, imports, unused vars). Use before committing.
+model: flash
 tools:
   - read_file
   - edit_file

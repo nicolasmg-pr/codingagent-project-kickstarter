@@ -25,8 +25,8 @@ Work top-down; the cheapest saved call is the one never made.
 
 | Layer | Technique |
 |-------|-----------|
-| LLM | Prompt caching (stable system prompt / tools / RAG prefix first). See [references/prompt-caching.md](prompt-caching.md) |
-| Database | Connection pooling before query caching. See [references/db-pooling.md](db-pooling.md) |
+| LLM | Prompt caching (stable system prompt / tools / RAG prefix first). See [references/prompt-caching.md](references/prompt-caching.md) |
+| Database | Connection pooling before query caching. See [references/db-pooling.md](references/db-pooling.md) |
 | HTTP client | Conditional requests (`ETag` / `If-None-Match`), keep-alive connections |
 | HTTP server | `Cache-Control`, CDN / edge cache, stale-while-revalidate |
 | Application | Redis / Memcached for shared cross-process results |

@@ -28,7 +28,7 @@ Applies to every model call in the diff: chat turns, extraction, classification,
 - No whole-file, whole-schema, or whole-log dumps into a prompt where a slice answers the question.
 - Cheap deterministic checks (regex, validation, lookup) run before the model, not inside it.
 - Model tier matches the task: mechanical extraction and classification do not need the top model; reasoning-heavy calls do. Every call names its model — never an implicit default.
-- Model IDs pinned in one place, current family (`claude-opus-5`, `claude-sonnet-5`, `claude-haiku-4-5-20251001`). Scattered string literals are a finding.
+- Model IDs pinned in one place, verified against the provider's current model list (fresh-docs skill). Scattered string literals are a finding.
 
 ## Tools and agent loops
 

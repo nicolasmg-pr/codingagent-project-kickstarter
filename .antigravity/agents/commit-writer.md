@@ -1,6 +1,7 @@
 ---
 name: commit-writer
 description: Writes a conventional commit message from staged changes. Use before git commit.
+model: flash
 tools:
   - run_command
   - manage_task

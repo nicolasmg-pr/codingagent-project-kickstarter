@@ -42,7 +42,7 @@ Flat layout for comparison — the package sits at the repo root:
 - Nothing runs from a bare checkout: `pip install -e .` (or `uv sync`) is a required setup step.
 - CLI entry points cannot be run straight from the source tree — install in development mode, or add a `__main__.py` that adjusts `sys.path`.
 
-Accept that cost by default. Choose flat layout only for a single-module script or a throwaway, and say so in CLAUDE.md.
+Accept that cost by default. Choose flat layout only for a single-module script or a throwaway, and say so in AGENTS.md (or CLAUDE.md).
 
 ### Wiring
 
@@ -73,4 +73,4 @@ Framework conventions win — Next.js `app/`, Django app directories, Rails. Do 
 - One obvious home per file type: source, tests, docs, scripts/tooling. No fifth top-level category without a reason.
 - Build output and virtualenvs are gitignored, never committed.
 - Config lives at the repo root, not scattered inside the package.
-- Record the layout choice in CLAUDE.md under Conventions in one line, so later sessions do not re-litigate it.
+- Record the layout choice in AGENTS.md (or CLAUDE.md) under Conventions in one line, so later sessions do not re-litigate it.

@@ -20,9 +20,9 @@ Ask only what you cannot infer: project name, stack/language, package manager, t
 
 ## Step 2 — Folder layout
 
-Create the directory tree before writing any code. Rules and per-stack trees: [references/folder-layout.md](folder-layout.md).
+Create the directory tree before writing any code. Rules and per-stack trees: [references/folder-layout.md](references/folder-layout.md).
 
-- Python: **src-layout** (`src/<package>/`, `tests/` outside it) unless the project is a single throwaway script. Wire `pyproject.toml` to `src/` and make `pip install -e .` the first setup step.
+- Python: **src-layout** (`src/<package>/`, `tests/` outside it) unless the project is a single throwaway script. Wire `pyproject.toml` to `src/` and make `uv sync` / `pip install -e .` the first setup step.
 - Node/TypeScript: `src/` for source, `dist/` gitignored for build output.
 - Framework projects: keep the framework's own convention (Next.js `app/`, Django, Rails) — do not force `src/` on top of it.
 - Create the empty `src/`, `tests/`, and `docs/` directories now; a layout decided later is a refactor.
@@ -30,11 +30,11 @@ Create the directory tree before writing any code. Rules and per-stack trees: [r
 
 ## Step 3 — docs/ folder
 
-Add a README to `docs/` from [references/docs-readme-template.md](docs-readme-template.md). This folder holds small, scoped reference files the agent cannot know from training. Precision, not volume. Never secrets.
+Add a README to `docs/` from [references/docs-readme-template.md](references/docs-readme-template.md). This folder holds small, scoped reference files the agent cannot know from training. Precision, not volume. Never secrets.
 
 ## Step 4 — Project instructions (`AGENTS.md` / `CLAUDE.md`)
 
-Write `AGENTS.md` from [references/agents-md-template.md](agents-md-template.md) as the single source of truth (read natively by Antigravity, Codex, OpenCode, and Cursor).
+Write `AGENTS.md` from [references/agents-md-template.md](references/agents-md-template.md) as the single source of truth (read natively by Antigravity, Codex, OpenCode, Cursor, and GitHub Copilot).
 
 - If the project also uses Claude Code, add a one-line `CLAUDE.md` containing `@AGENTS.md` so both stay in sync without duplication (or write `CLAUDE.md` directly if Claude Code is the only agent).
 - English only. Lean: target under 60 lines.
@@ -46,7 +46,7 @@ Write `AGENTS.md` from [references/agents-md-template.md](agents-md-template.md)
 
 - Point out the bundled lightweight subagents: `test-runner`, `lint-fixer`, `commit-writer`. Routine work goes to them, not the main model.
 - Never simulate a team (PM / Scrum Master / senior-junior roleplay) — it forces useless planning and reporting loops. The user plans; the agent executes.
-- **RTK + Caveman** terminal I/O & response compression (~78% less token usage combined) are bundled with this plugin: `caveman` is installed as a skill (toggle with `"caveman mode"` / `"normal mode"`), and native RTK hooks/plugins activate automatically once the `rtk` binary is installed (`rtk gain` to verify; setup details in `skills/context-hygiene/references/rtk-caveman.md`).
+- **RTK + Caveman** terminal I/O & response compression (~78% less token usage combined) are bundled with this plugin: `caveman` is installed as a skill (toggle with `"caveman mode"` / `"normal mode"`), and native RTK hooks/plugins activate automatically once the `rtk` binary is installed (`rtk gain` to verify; setup details in the `context-hygiene` skill).
 
 ## Step 6 — Working agreements
 

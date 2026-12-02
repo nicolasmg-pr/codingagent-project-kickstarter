@@ -10,5 +10,6 @@
   "repository": "https://github.com/nicolasmg-pr/codingagent-project-kickstarter",
   "homepage": "https://github.com/nicolasmg-pr/codingagent-project-kickstarter",
   "license": "MIT",
-  "keywords": ["scaffolding", "token-saving", "rtk", "caveman", "context-hygiene", "git-workflow", "project-setup", "multi-agent"]
+  "keywords": ["scaffolding", "token-saving", "rtk", "caveman", "context-hygiene", "git-workflow", "project-setup", "multi-agent"],
+  "agents": "./.claude/agents"
 }

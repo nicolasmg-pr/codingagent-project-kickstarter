@@ -27,7 +27,7 @@ query → retrieve top 50-100 (bi-encoder / BM25 / hybrid) → cross-encoder rer
 - Retrieve wide enough that recall is high (50-100), pass few enough that the LLM stays focused (5-10). Feeding 50 chunks to the model is not a substitute — it costs more and degrades answer quality.
 - Cross-encoders cost one forward pass per candidate. That is why they run on 50 candidates, never on the whole index.
 
-Model and code: [references/bge-reranker.md](bge-reranker.md).
+Model and code: [references/bge-reranker.md](references/bge-reranker.md).
 
 ## Step 3 — Hybrid retrieval for the candidate set
 

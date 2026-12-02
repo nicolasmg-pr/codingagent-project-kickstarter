@@ -1,6 +1,7 @@
 ---
 name: test-runner
 description: Runs the test suite and reports failures. Use after code changes.
+model: flash
 tools:
   - read_file
   - run_command

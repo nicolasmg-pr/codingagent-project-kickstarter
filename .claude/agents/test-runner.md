@@ -1,7 +1,7 @@
 ---
 name: test-runner
 description: Runs the test suite and reports failures. Use after code changes.
-tools: Bash
+tools: Read, Bash
 model: haiku
 ---
 Run the project's test command (check package.json / Makefile / pytest.ini for

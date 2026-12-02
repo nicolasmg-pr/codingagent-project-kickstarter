@@ -28,7 +28,7 @@ rtk gain
 
 When you run `./install.sh <agent>`, `project-kickstart` installs the native RTK hook/plugin automatically:
 
-- **Antigravity**: bundled `hooks.json` + `hooks/rtk-rewrite.sh` (`PreToolUse` on `run_command`)
+- **Antigravity**: bundled `hooks.json` + `hooks/rtk-antigravity.sh` (`PreToolUse` on `run_command`)
 - **OpenCode**: bundled `.opencode/plugins/rtk.ts` (`tool.execute.before` plugin)
 - **Claude Code**: bundled `hooks/hooks.json` + `hooks/rtk-claude.sh` (`PreToolUse` on `Bash`)
 - **Cursor**: bundled `.cursor/hooks.json` + `.cursor/hooks/rtk-cursor.sh` (`preToolUse` on `Shell`)

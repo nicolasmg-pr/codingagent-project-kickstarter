@@ -41,8 +41,8 @@ Motion and design-engineering skills (vendored from [emilkowalski/skills](https:
 
 | Coding Agent | Manifest / Discovery | Native Subagents | Native RTK Integration | Caveman |
 | :--- | :--- | :--- | :--- | :--- |
-| **Claude Code** | `.claude-plugin/plugin.json` + `marketplace.json` | `agents/*.md` (`model: haiku`) | `hooks/hooks.json` + `rtk-claude.sh` (`PreToolUse`) | Bundled skill |
-| **Antigravity** | `.antigravity-plugin/plugin.json` + root `plugin.json` | `.antigravity-plugin/agents/*.md` (`subagent: true`) | `.antigravity-plugin/hooks.json` + `rtk-rewrite.sh` (`PreToolUse` overwrite) | Bundled skill |
+| **Claude Code** | `.claude-plugin/plugin.json` + `marketplace.json` | `.claude/agents/*.md` (`model: haiku`) | `hooks/hooks.json` + `rtk-claude.sh` (`PreToolUse`) | Bundled skill |
+| **Antigravity** | `.antigravity-plugin/plugin.json` + root `plugin.json` | `.antigravity/agents/*.md` (`subagent: true`, `model: flash`) | `hooks.json` + `hooks/rtk-antigravity.sh` (`PreToolUse` overwrite) | Bundled skill |
 | **OpenCode** | Standard `skills/` (`~/.config/opencode/skills/`) | `.opencode/agents/*.md` (`mode: subagent`) | `.opencode/plugins/rtk.ts` (`tool.execute.before`) | Bundled skill |
 | **Cursor** | `.cursor-plugin/plugin.json` + `marketplace.json` | `.cursor/agents/*.md` (`model: fast`) | `.cursor/hooks.json` + `rtk-cursor.sh` (`preToolUse`) | Bundled skill |
 | **Codex** | Root `plugin.json` + `.codex-plugin/plugin.json` + `.agents/plugins/marketplace.json` | `.codex/agents/*.toml` (`model_reasoning_effort = "low"`) | `rtk init -g --codex` (`RTK.md` + `AGENTS.md`) | Bundled skill |
@@ -97,13 +97,13 @@ Updates: `version` is intentionally unset in `.claude-plugin/plugin.json`, so ev
 
 #### Google Antigravity
 
-Install the full native bundle (manifest + all 18 skills including Caveman + native subagents + native `PreToolUse` RTK hook):
+Install the complete native bundle (manifest + all 18 skills including Caveman + 3 `flash` subagents + native `PreToolUse` RTK hook):
 
 ```bash
 ./install.sh antigravity
 ```
 
-Or via Antigravity CLI:
+Or install all 18 skills + the native RTK hook directly from the repo via Antigravity CLI:
 
 ```bash
 agy plugin install https://github.com/nicolasmg-pr/codingagent-project-kickstarter
@@ -175,18 +175,21 @@ project-kickstart/
 ├── plugin.json                         # Agent Plugins 1.0 universal manifest (Codex, Cursor, Antigravity, Copilot)
 ├── AGENTS.md                           # Repo instructions (CLAUDE.md includes via @AGENTS.md)
 ├── CLAUDE.md                           # Pointer to @AGENTS.md
-├── install.sh                          # Cross-agent installer (auto-discovers skills/ and agents/, wires RTK)
+├── install.sh                          # Cross-agent installer (auto-discovers skills/ and .claude/agents/, wires RTK)
+├── hooks.json                          # Antigravity native PreToolUse RTK hook
 ├── hooks/
 │   ├── hooks.json                      # Claude Code PreToolUse RTK hook
-│   └── rtk-claude.sh
+│   ├── rtk-claude.sh
+│   └── rtk-antigravity.sh
 ├── .claude-plugin/
 │   ├── plugin.json                     # Claude Code plugin manifest
 │   └── marketplace.json                # Claude Code marketplace catalog (niko-plugins)
+├── .claude/
+│   └── agents/                         # Claude Code subagents (model: haiku)
 ├── .antigravity-plugin/
-│   ├── plugin.json                     # Antigravity native plugin manifest
-│   ├── hooks.json                      # Antigravity native PreToolUse RTK hook
-│   ├── hooks/rtk-rewrite.sh
-│   └── agents/                         # Antigravity native subagents
+│   └── plugin.json                     # Antigravity native plugin manifest
+├── .antigravity/
+│   └── agents/                         # Antigravity native subagents (subagent: true, model: flash)
 ├── .opencode/
 │   ├── agents/                         # OpenCode native subagents (mode: subagent)
 │   └── plugins/rtk.ts                  # OpenCode native RTK tool.execute.before plugin
@@ -225,18 +228,14 @@ project-kickstart/
 │   ├── improve-animations/             # │ + AUDIT.md, PLAN-TEMPLATE.md
 │   ├── review-animations/              # │ + STANDARDS.md
 │   ├── pick-ui-library/                # │
-│   └── prototype/                      # ┘ + PICKER.md
-└── agents/                             # Claude Code root subagents (model: haiku)
-    ├── test-runner.md
-    ├── lint-fixer.md
-    └── commit-writer.md
+└── prototype/                      # ┘ + PICKER.md
 ```
 
 ## Validate
 
 - Claude Code: `claude plugin validate . --strict`
 - Antigravity: `agy plugin validate .`
-- Installer & hooks: `bash -n install.sh && ./install.sh all --dry-run`
+- Installer & hooks: `bash -n install.sh hooks/rtk-claude.sh hooks/rtk-antigravity.sh .cursor/hooks/rtk-cursor.sh com.github.copilot/hooks/rtk-copilot.sh && ./install.sh all --dry-run`
 
 ## Sources
 
