@@ -1,8 +1,8 @@
 {
   "name": "project-kickstart",
   "displayName": "Project Kickstart",
-  "version": "1.0.0",
-  "description": "Start projects with clean structure and token-saving best practices: curated AGENTS.md, docs/ folder, lightweight subagents, context hygiene, fresh-docs habit, and feature-boundary discipline.",
+  "version": "1.1.0",
+  "description": "Start projects with clean structure and token-saving best practices: curated AGENTS.md, docs/ folder, lightweight subagents, RTK hook, Caveman skill, context hygiene, fresh-docs habit, and feature-boundary discipline.",
   "suggestedPrompts": [
     "Kickstart a new project with clean structure and AGENTS.md",
     "Start a new feature branch with clean session context",

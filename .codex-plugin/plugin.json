@@ -1,7 +1,7 @@
 {
   "name": "project-kickstart",
-  "version": "1.0.0",
-  "description": "Start projects with clean structure and token-saving best practices: curated AGENTS.md, docs/ folder, lightweight subagents, context hygiene, fresh-docs habit, and feature-boundary discipline.",
+  "version": "1.1.0",
+  "description": "Start projects with clean structure and token-saving best practices: curated AGENTS.md, docs/ folder, lightweight subagents, RTK setup, Caveman skill, context hygiene, fresh-docs habit, and feature-boundary discipline.",
   "author": {
     "name": "Nicolas Mendez Gonzalez (Niko)",
     "email": "nicolas.mendez.gonzalez@gmail.com",
@@ -13,6 +13,8 @@
   "keywords": [
     "scaffolding",
     "token-saving",
+    "rtk",
+    "caveman",
     "context-hygiene",
     "git-workflow",
     "project-setup"
@@ -21,7 +23,7 @@
   "interface": {
     "displayName": "Project Kickstart",
     "shortDescription": "Clean project & token hygiene",
-    "longDescription": "Start projects with clean structure and token-saving best practices: curated AGENTS.md/CLAUDE.md, docs/ folder, lightweight subagents, context hygiene, fresh-docs habit, and feature-boundary discipline.",
+    "longDescription": "Start projects with clean structure and token-saving best practices: curated AGENTS.md/CLAUDE.md, docs/ folder, lightweight subagents, RTK setup, Caveman skill, context hygiene, fresh-docs habit, and feature-boundary discipline.",
     "developerName": "Nicolas Mendez Gonzalez (Niko)",
     "category": "Developer Tools",
     "capabilities": ["Interactive"],

@@ -46,7 +46,7 @@ Write `AGENTS.md` from [references/agents-md-template.md](agents-md-template.md)
 
 - Point out the bundled lightweight subagents: `test-runner`, `lint-fixer`, `commit-writer`. Routine work goes to them, not the main model.
 - Never simulate a team (PM / Scrum Master / senior-junior roleplay) — it forces useless planning and reporting loops. The user plans; the agent executes.
-- Offer, as optional and skippable: RTK + Caveman terminal I/O compression (~78% less token usage combined). Install commands live in this plugin at `skills/context-hygiene/references/rtk-caveman.md`. Requires cargo and Node ≥ 18.
+- **RTK + Caveman** terminal I/O & response compression (~78% less token usage combined) are bundled with this plugin: `caveman` is installed as a skill (toggle with `"caveman mode"` / `"normal mode"`), and native RTK hooks/plugins activate automatically once the `rtk` binary is installed (`rtk gain` to verify; setup details in `skills/context-hygiene/references/rtk-caveman.md`).
 
 ## Step 6 — Working agreements
 

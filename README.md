@@ -1,15 +1,21 @@
 # project-kickstart
 
-Multi-agent plugin that starts every project with clean structure and token-saving practices. Works natively across **Claude Code**, **Antigravity**, **Cursor**, **OpenAI Codex**, and **OpenCode**.
+Multi-agent plugin that starts every project with clean structure and token-saving practices — including built-in **RTK** (60–90% shell output compression) and **Caveman** (terse response compression). Works natively across **Claude Code**, **Google Antigravity**, **OpenCode**, **Cursor**, **OpenAI Codex**, and **GitHub Copilot**.
 
 ## Contents
 
-### Skills (Agent Skills open standard — shared across all 5 agents)
+### Token-efficiency tools (built in across all 6 agents)
+
+- **RTK hooks & plugins** — transparently rewrites dev commands (`git status`, `git diff`, `pytest`, `cargo test`, `ls`, `grep`, etc.) through [`rtk`](https://github.com/rtk-ai/rtk) before execution. Every hook is fail-safe: silent no-op if `rtk` isn't installed yet, and never auto-approves mutating/unsandboxed commands.
+- **caveman** (`skills/caveman/`, vendored from [JuliusBrussee/caveman](https://github.com/JuliusBrussee/caveman), MIT) — cuts response filler while keeping code, paths, commands, and errors verbatim. Toggle with `/caveman` / `"caveman mode"` / `"normal mode"`.
+
+### Skills (Agent Skills open standard — shared across all 6 agents)
 
 - **project-kickoff** — scaffold git, a correct `src/`/`tests/`/`docs/` layout, a curated English `AGENTS.md` (plus optional `CLAUDE.md` `@AGENTS.md` pointer), and token-saving setup
 - **feature-start** — fresh session (`/clear`, `/new`, or new chat) + new branch discipline at every feature boundary
 - **fresh-docs** — search → paste → cite current official docs before framework work
 - **context-hygiene** — token audit: scoped `AGENTS.md`/`CLAUDE.md`, guided compaction, delegation, prompt caching, RTK/Caveman
+- **caveman** — terse caveman output mode to cut response tokens (vendored from JuliusBrussee/caveman, MIT)
 - **caching-strategy** — cache and pool repeated, expensive work: LLM prompt caching, DB connection pooling, HTTP/CDN, memoization
 - **retrieval-quality** — RAG precision: retrieve-then-rerank with a cross-encoder, hybrid retrieval, measured before/after
 - **solution-critique** — end-of-phase review across usability, security, operability, and prompt engineering: ranked findings, then the approved fixes
@@ -33,17 +39,28 @@ Motion and design-engineering skills (vendored from [emilkowalski/skills](https:
 - **lint-fixer** — fixes mechanical lint violations, never logic
 - **commit-writer** — conventional commit message from the staged diff (read-only)
 
-| Coding Agent | Plugin / Skills Format | Native Subagents | Cost / Speed Tier |
-| :--- | :--- | :--- | :--- |
-| **Claude Code** | `.claude-plugin/plugin.json` + `marketplace.json` | `agents/*.md` | `model: haiku` |
-| **Antigravity** | `.antigravity-plugin/plugin.json` + root `plugin.json` | `.antigravity-plugin/agents/*.md` | Native subagent tools (`run_command`, `read_file`, `edit_file`) |
-| **Cursor** | `.cursor-plugin/plugin.json` + `marketplace.json` | `.cursor/agents/*.md` | `model: fast`, `readonly: true` where applicable |
-| **Codex** | Root `plugin.json` + `.codex-plugin/plugin.json` + `.agents/plugins/marketplace.json` | `.codex/agents/*.toml` | `model_reasoning_effort = "low"`, `sandbox_mode` |
-| **OpenCode** | Standard `skills/` (`~/.config/opencode/skills/` or `~/.agents/skills/`) | `.opencode/agents/*.md` | `mode: subagent`, scoped `permissions` |
+| Coding Agent | Manifest / Discovery | Native Subagents | Native RTK Integration | Caveman |
+| :--- | :--- | :--- | :--- | :--- |
+| **Claude Code** | `.claude-plugin/plugin.json` + `marketplace.json` | `agents/*.md` (`model: haiku`) | `hooks/hooks.json` + `rtk-claude.sh` (`PreToolUse`) | Bundled skill |
+| **Antigravity** | `.antigravity-plugin/plugin.json` + root `plugin.json` | `.antigravity-plugin/agents/*.md` (`subagent: true`) | `.antigravity-plugin/hooks.json` + `rtk-rewrite.sh` (`PreToolUse` overwrite) | Bundled skill |
+| **OpenCode** | Standard `skills/` (`~/.config/opencode/skills/`) | `.opencode/agents/*.md` (`mode: subagent`) | `.opencode/plugins/rtk.ts` (`tool.execute.before`) | Bundled skill |
+| **Cursor** | `.cursor-plugin/plugin.json` + `marketplace.json` | `.cursor/agents/*.md` (`model: fast`) | `.cursor/hooks.json` + `rtk-cursor.sh` (`preToolUse`) | Bundled skill |
+| **Codex** | Root `plugin.json` + `.codex-plugin/plugin.json` + `.agents/plugins/marketplace.json` | `.codex/agents/*.toml` (`model_reasoning_effort = "low"`) | `rtk init -g --codex` (`RTK.md` + `AGENTS.md`) | Bundled skill |
+| **GitHub Copilot** | Root `plugin.json` (`extensions.com.github.copilot`) | `com.github.copilot/agents/*.agent.md` | `com.github.copilot/hooks/hooks.json` + `rtk-copilot.sh` (`PreToolUse`) | Bundled skill |
 
 ## Install
 
-### Quick universal installer (all skills + native subagents)
+### 1. Optional prerequisite for RTK compression
+
+All RTK hooks fail-safe if `rtk` isn't installed yet. To activate 60–90% shell output compression:
+
+```bash
+brew install rtk
+# or: cargo install --git https://github.com/rtk-ai/rtk
+rtk gain   # verify
+```
+
+### 2. Universal installer (skills + Caveman + native subagents + RTK hooks)
 
 Clone the repo and run [`install.sh`](./install.sh) for any combination of agents (`install.sh` auto-discovers every skill in `skills/`):
 
@@ -51,21 +68,22 @@ Clone the repo and run [`install.sh`](./install.sh) for any combination of agent
 git clone https://github.com/nicolasmg-pr/claudecode-project-kickstarter.git
 cd claudecode-project-kickstarter
 
-# Install globally for all 5 agents:
+# Install globally for all 6 agents:
 ./install.sh all
 
 # Or pick specific agents:
-./install.sh antigravity opencode cursor codex claude
+./install.sh antigravity opencode
+./install.sh claude cursor codex copilot
 
 # Or install into a specific project directory:
-./install.sh codex opencode --project /path/to/your-project
+./install.sh opencode copilot --project /path/to/your-project
 
-# Use --link for symlinks (live updates on git pull) or --uninstall to remove:
+# Options: --link (symlinks), --skip-rtk, --dry-run, --uninstall
 ./install.sh all --link
 ./install.sh all --uninstall
 ```
 
-### Native per-agent install methods
+### 3. Native per-agent install methods
 
 #### Claude Code
 
@@ -79,21 +97,29 @@ Updates: `version` is intentionally unset in `.claude-plugin/plugin.json`, so ev
 
 #### Google Antigravity
 
-Install the full native bundle (manifest + all skills + Antigravity-native subagents):
+Install the full native bundle (manifest + all 18 skills including Caveman + native subagents + native `PreToolUse` RTK hook):
 
 ```bash
 ./install.sh antigravity
 ```
 
-Or install directly via the Antigravity CLI:
+Or via Antigravity CLI:
 
 ```bash
 agy plugin install https://github.com/nicolasmg-pr/claudecode-project-kickstarter
 ```
 
+#### OpenCode
+
+Install all 18 skills (including Caveman), native subagents (`.opencode/agents/*.md`), and the native RTK plugin (`.opencode/plugins/rtk.ts`):
+
+```bash
+./install.sh opencode
+```
+
 #### Cursor
 
-Add the repository as a plugin/marketplace source in Cursor (reads `.cursor-plugin/plugin.json`, `skills/`, and `.cursor/agents/`), or install locally with:
+Add the repository as a Cursor plugin/marketplace source (reads `.cursor-plugin/plugin.json`, `skills/`, `.cursor/agents/`, and `.cursor/hooks.json`), or run:
 
 ```bash
 ./install.sh cursor
@@ -108,21 +134,28 @@ codex plugin marketplace add nicolasmg-pr/claudecode-project-kickstarter
 codex plugin add project-kickstart@niko-plugins
 ```
 
-To also install the native TOML subagents (`~/.codex/agents/*.toml`), run:
+To also install the native TOML subagents (`~/.codex/agents/*.toml`) and RTK instructions (`RTK.md`), run:
 
 ```bash
 ./install.sh codex
 ```
 
-#### OpenCode
+#### GitHub Copilot (CLI & VS Code)
 
-Install both skills and native subagents (`.opencode/agents/*.md`):
+Install natively via GitHub Copilot CLI (reads root `plugin.json` + `com.github.copilot/`):
 
 ```bash
-./install.sh opencode
+copilot plugin install https://github.com/nicolasmg-pr/claudecode-project-kickstarter
 ```
 
-Skills-only install via the Skills CLI (works across all 5 agents):
+Or install locally (global `~/.copilot/` or project `.github/`):
+
+```bash
+./install.sh copilot
+./install.sh copilot --project /path/to/your-project
+```
+
+#### Skills-only install (all 6 agents via Skills CLI)
 
 ```bash
 npx skills add nicolasmg-pr/claudecode-project-kickstarter -g
@@ -130,28 +163,40 @@ npx skills add nicolasmg-pr/claudecode-project-kickstarter -g
 
 ## Use
 
-Start a new project: say `"start a new project"` or invoke the `project-kickoff` skill (e.g., `/project-kickstart:project-kickoff my-app` in Claude Code, or ask your agent to run `project-kickoff`).
-The other skills auto-trigger from their descriptions or can be invoked directly.
+- Start a new project: say `"start a new project"` or invoke `project-kickoff` (`/project-kickstart:project-kickoff my-app` in Claude Code).
+- Toggle terse output: say `"caveman mode"` / `/caveman`, and `"normal mode"` to turn it off.
+- Check RTK savings anytime: `rtk gain`.
+- Other skills (`feature-start`, `fresh-docs`, `context-hygiene`, `caching-strategy`, `retrieval-quality`, `solution-critique`, `stack-audit`, etc.) auto-trigger from their descriptions or can be invoked directly.
 
 ## Structure
 
 ```text
 project-kickstart/
-├── plugin.json                         # Agent Plugins 1.0 universal manifest (Codex, Cursor, Antigravity)
+├── plugin.json                         # Agent Plugins 1.0 universal manifest (Codex, Cursor, Antigravity, Copilot)
 ├── AGENTS.md                           # Repo instructions (CLAUDE.md includes via @AGENTS.md)
 ├── CLAUDE.md                           # Pointer to @AGENTS.md
-├── install.sh                          # Cross-agent installer (auto-discovers skills/ and agents/)
+├── install.sh                          # Cross-agent installer (auto-discovers skills/ and agents/, wires RTK)
+├── hooks/
+│   ├── hooks.json                      # Claude Code PreToolUse RTK hook
+│   └── rtk-claude.sh
 ├── .claude-plugin/
 │   ├── plugin.json                     # Claude Code plugin manifest
 │   └── marketplace.json                # Claude Code marketplace catalog (niko-plugins)
 ├── .antigravity-plugin/
 │   ├── plugin.json                     # Antigravity native plugin manifest
+│   ├── hooks.json                      # Antigravity native PreToolUse RTK hook
+│   ├── hooks/rtk-rewrite.sh
 │   └── agents/                         # Antigravity native subagents
+├── .opencode/
+│   ├── agents/                         # OpenCode native subagents (mode: subagent)
+│   └── plugins/rtk.ts                  # OpenCode native RTK tool.execute.before plugin
 ├── .cursor-plugin/
 │   ├── plugin.json                     # Cursor native plugin manifest
 │   └── marketplace.json                # Cursor marketplace catalog (niko-plugins)
 ├── .cursor/
-│   └── agents/                         # Cursor native subagents (model: fast)
+│   ├── agents/                         # Cursor native subagents (model: fast)
+│   ├── hooks.json                      # Cursor PreToolUse RTK hook
+│   └── hooks/rtk-cursor.sh
 ├── .codex-plugin/
 │   └── plugin.json                     # Codex compatibility manifest
 ├── .agents/
@@ -159,13 +204,15 @@ project-kickstart/
 │       └── marketplace.json            # Codex marketplace catalog (niko-plugins)
 ├── .codex/
 │   └── agents/                         # Codex native TOML subagents
-├── .opencode/
-│   └── agents/                         # OpenCode native subagents (mode: subagent)
-├── skills/                             # Shared Agent Skills (all 5 agents)
+├── com.github.copilot/
+│   ├── agents/                         # GitHub Copilot native *.agent.md subagents
+│   └── hooks/                          # GitHub Copilot PreToolUse RTK hook
+├── skills/                             # Shared Agent Skills (18 skills, all 6 agents)
 │   ├── project-kickoff/                # + references/ (folder layout, AGENTS.md & docs/ templates)
 │   ├── feature-start/
 │   ├── fresh-docs/
-│   ├── context-hygiene/                # + references/ (RTK + Caveman install)
+│   ├── context-hygiene/                # + references/ (RTK + Caveman setup)
+│   ├── caveman/                        # + LICENSE.txt (MIT, JuliusBrussee/caveman)
 │   ├── caching-strategy/               # + references/ (prompt caching, DB pooling)
 │   ├── retrieval-quality/              # + references/ (BGE cross-encoder reranker)
 │   ├── solution-critique/              # + references/ (usability, security, operability, prompt-engineering)
@@ -189,7 +236,7 @@ project-kickstart/
 
 - Claude Code: `claude plugin validate . --strict`
 - Antigravity: `agy plugin validate .`
-- Dry-run installer: `./install.sh all --dry-run`
+- Installer & hooks: `bash -n install.sh && ./install.sh all --dry-run`
 
 ## Sources
 

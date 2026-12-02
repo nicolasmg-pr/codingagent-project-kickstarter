@@ -20,38 +20,55 @@ for agent_file in "${SCRIPT_DIR}/agents"/*.md; do
   fi
 done
 
+find_rtk() {
+  local bin
+  bin="$(command -v rtk 2>/dev/null || true)"
+  for candidate in "${HOME}/.cargo/bin/rtk" "/opt/homebrew/bin/rtk" "/usr/local/bin/rtk"; do
+    if [[ -z "$bin" && -x "$candidate" ]]; then
+      bin="$candidate"
+    fi
+  done
+  printf '%s' "$bin"
+}
+
+RTK_BIN="$(find_rtk)"
+
 MODE="copy"
 SCOPE="global"
 PROJECT_DIR=""
 ACTION="install"
 DRY_RUN=0
+SKIP_RTK=0
 TARGETS=()
 
 usage() {
   cat <<'EOF'
 Usage: ./install.sh [AGENTS...] [OPTIONS]
 
-Install or uninstall all project-kickstart skills and native subagents for one or more coding agents.
+Install or uninstall all project-kickstart skills (including Caveman), native subagents,
+and native RTK token-compression hooks/plugins for one or more coding agents.
 
 AGENTS (one or more, default: none — prints help):
   claude        Claude Code (~/.claude or <project>/.claude)
   antigravity   Google Antigravity (~/.gemini/config/plugins/project-kickstart or <project>/.agents/plugins/project-kickstart)
+  opencode      OpenCode (~/.config/opencode or <project>/.opencode)
   cursor        Cursor (~/.cursor or <project>/.cursor)
   codex         OpenAI Codex (~/.agents/skills + ~/.codex/agents or <project>/.agents/skills + <project>/.codex/agents)
-  opencode      OpenCode (~/.config/opencode or <project>/.opencode)
-  all           All five coding agents above
+  copilot       GitHub Copilot (~/.copilot or <project>/.github)
+  all           All six coding agents above
 
 OPTIONS:
   --project [DIR]   Install into a project directory instead of global user config (default DIR: current directory)
   --link            Symlink files from this repo instead of copying (useful for local development)
-  --uninstall       Remove project-kickstart skills and subagents from the selected agent(s)
+  --skip-rtk        Skip installing RTK hooks/plugins/rules
+  --uninstall       Remove project-kickstart skills, subagents, and RTK hooks from the selected agent(s)
   --dry-run         Print planned operations without modifying files
   -h, --help        Show this help message
 
 Examples:
   ./install.sh all
   ./install.sh antigravity opencode
-  ./install.sh codex --project /path/to/my-repo
+  ./install.sh copilot --project /path/to/my-repo
   ./install.sh cursor --link
   ./install.sh all --uninstall
 EOF
@@ -134,10 +151,18 @@ handle_claude() {
     log "-> Claude Code (${base}): ${#SKILLS[@]} skills, ${#AGENTS[@]} agents"
     install_skills_dir "${base}/skills"
     install_agents_dir "${SCRIPT_DIR}/agents" "${base}/agents" "md"
+    if [[ "$SKIP_RTK" -eq 0 ]]; then
+      if [[ "$SCOPE" == "global" && -n "$RTK_BIN" ]]; then
+        run_cmd "$RTK_BIN" init -g --auto-patch --no-trust-filters </dev/null
+      else
+        install_item "${SCRIPT_DIR}/hooks/rtk-claude.sh" "${base}/hooks/rtk-claude.sh"
+      fi
+    fi
   else
     log "-> Uninstalling Claude Code (${base})"
     remove_skills_dir "${base}/skills"
     remove_agents_dir "${base}/agents" "md"
+    remove_item "${base}/hooks/rtk-claude.sh"
   fi
 }
 
@@ -149,14 +174,40 @@ handle_antigravity() {
     plugin_dir="${PROJECT_DIR}/.agents/plugins/${PLUGIN_NAME}"
   fi
   if [[ "$ACTION" == "install" ]]; then
-    log "-> Antigravity (${plugin_dir}): ${#SKILLS[@]} skills, ${#AGENTS[@]} agents"
+    log "-> Antigravity (${plugin_dir}): ${#SKILLS[@]} skills, ${#AGENTS[@]} agents, RTK hook"
     install_item "${SCRIPT_DIR}/.antigravity-plugin/plugin.json" "${plugin_dir}/plugin.json"
     install_item "${SCRIPT_DIR}/README.md" "${plugin_dir}/README.md"
     install_skills_dir "${plugin_dir}/skills"
     install_agents_dir "${SCRIPT_DIR}/.antigravity-plugin/agents" "${plugin_dir}/agents" "md"
+    if [[ "$SKIP_RTK" -eq 0 ]]; then
+      install_item "${SCRIPT_DIR}/.antigravity-plugin/hooks.json" "${plugin_dir}/hooks.json"
+      install_item "${SCRIPT_DIR}/.antigravity-plugin/hooks/rtk-rewrite.sh" "${plugin_dir}/hooks/rtk-rewrite.sh"
+    fi
   else
     log "-> Uninstalling Antigravity (${plugin_dir})"
     remove_item "${plugin_dir}"
+  fi
+}
+
+handle_opencode() {
+  local base
+  if [[ "$SCOPE" == "global" ]]; then
+    base="${HOME}/.config/opencode"
+  else
+    base="${PROJECT_DIR}/.opencode"
+  fi
+  if [[ "$ACTION" == "install" ]]; then
+    log "-> OpenCode (${base}): ${#SKILLS[@]} skills, ${#AGENTS[@]} agents, RTK plugin"
+    install_skills_dir "${base}/skills"
+    install_agents_dir "${SCRIPT_DIR}/.opencode/agents" "${base}/agents" "md"
+    if [[ "$SKIP_RTK" -eq 0 ]]; then
+      install_item "${SCRIPT_DIR}/.opencode/plugins/rtk.ts" "${base}/plugins/rtk.ts"
+    fi
+  else
+    log "-> Uninstalling OpenCode (${base})"
+    remove_skills_dir "${base}/skills"
+    remove_agents_dir "${base}/agents" "md"
+    remove_item "${base}/plugins/rtk.ts"
   fi
 }
 
@@ -168,13 +219,24 @@ handle_cursor() {
     base="${PROJECT_DIR}/.cursor"
   fi
   if [[ "$ACTION" == "install" ]]; then
-    log "-> Cursor (${base}): ${#SKILLS[@]} skills, ${#AGENTS[@]} agents"
+    log "-> Cursor (${base}): ${#SKILLS[@]} skills, ${#AGENTS[@]} agents, RTK hook"
     install_skills_dir "${base}/skills"
     install_agents_dir "${SCRIPT_DIR}/.cursor/agents" "${base}/agents" "md"
+    if [[ "$SKIP_RTK" -eq 0 ]]; then
+      install_item "${SCRIPT_DIR}/.cursor/hooks/rtk-cursor.sh" "${base}/hooks/rtk-cursor.sh"
+      if [[ ! -e "${base}/hooks.json" ]]; then
+        install_item "${SCRIPT_DIR}/.cursor/hooks.json" "${base}/hooks.json"
+      elif [[ "$SCOPE" == "global" && -n "$RTK_BIN" ]]; then
+        run_cmd "$RTK_BIN" init -g --agent cursor --auto-patch --no-trust-filters </dev/null
+      else
+        log "   Note: ${base}/hooks.json already exists; add ./hooks/rtk-cursor.sh under preToolUse (matcher: Shell) to enable RTK."
+      fi
+    fi
   else
     log "-> Uninstalling Cursor (${base})"
     remove_skills_dir "${base}/skills"
     remove_agents_dir "${base}/agents" "md"
+    remove_item "${base}/hooks/rtk-cursor.sh"
   fi
 }
 
@@ -191,6 +253,17 @@ handle_codex() {
     log "-> Codex (skills: ${skills_base}, agents: ${agents_base}): ${#SKILLS[@]} skills, ${#AGENTS[@]} agents"
     install_skills_dir "${skills_base}"
     install_agents_dir "${SCRIPT_DIR}/.codex/agents" "${agents_base}" "toml"
+    if [[ "$SKIP_RTK" -eq 0 && -n "$RTK_BIN" ]]; then
+      if [[ "$SCOPE" == "global" ]]; then
+        run_cmd "$RTK_BIN" init -g --codex </dev/null
+      else
+        if [[ "$DRY_RUN" -eq 1 ]]; then
+          printf '[dry-run] (cd %q && %q init --codex </dev/null)\n' "$PROJECT_DIR" "$RTK_BIN"
+        else
+          (cd "$PROJECT_DIR" && "$RTK_BIN" init --codex </dev/null)
+        fi
+      fi
+    fi
   else
     log "-> Uninstalling Codex (skills: ${skills_base}, agents: ${agents_base})"
     remove_skills_dir "${skills_base}"
@@ -198,21 +271,27 @@ handle_codex() {
   fi
 }
 
-handle_opencode() {
+handle_copilot() {
   local base
   if [[ "$SCOPE" == "global" ]]; then
-    base="${HOME}/.config/opencode"
+    base="${HOME}/.copilot"
   else
-    base="${PROJECT_DIR}/.opencode"
+    base="${PROJECT_DIR}/.github"
   fi
   if [[ "$ACTION" == "install" ]]; then
-    log "-> OpenCode (${base}): ${#SKILLS[@]} skills, ${#AGENTS[@]} agents"
+    log "-> GitHub Copilot (${base}): ${#SKILLS[@]} skills, ${#AGENTS[@]} agents, RTK hook"
     install_skills_dir "${base}/skills"
-    install_agents_dir "${SCRIPT_DIR}/.opencode/agents" "${base}/agents" "md"
+    install_agents_dir "${SCRIPT_DIR}/com.github.copilot/agents" "${base}/agents" "agent.md"
+    if [[ "$SKIP_RTK" -eq 0 ]]; then
+      install_item "${SCRIPT_DIR}/com.github.copilot/hooks/rtk-copilot.sh" "${base}/hooks/rtk-copilot.sh"
+      install_item "${SCRIPT_DIR}/com.github.copilot/hooks/hooks.json" "${base}/hooks/rtk-rewrite.json"
+    fi
   else
-    log "-> Uninstalling OpenCode (${base})"
+    log "-> Uninstalling GitHub Copilot (${base})"
     remove_skills_dir "${base}/skills"
-    remove_agents_dir "${base}/agents" "md"
+    remove_agents_dir "${base}/agents" "agent.md"
+    remove_item "${base}/hooks/rtk-copilot.sh"
+    remove_item "${base}/hooks/rtk-rewrite.json"
   fi
 }
 
@@ -223,17 +302,17 @@ fi
 
 while [[ "$#" -gt 0 ]]; do
   case "$1" in
-    claude|antigravity|cursor|codex|opencode)
+    claude|antigravity|opencode|cursor|codex|copilot)
       TARGETS+=("$1")
       shift
       ;;
     all)
-      TARGETS=("claude" "antigravity" "cursor" "codex" "opencode")
+      TARGETS=("claude" "antigravity" "opencode" "cursor" "codex" "copilot")
       shift
       ;;
     --project)
       SCOPE="project"
-      if [[ "$#" -ge 2 && "${2}" != -* && "${2}" != "claude" && "${2}" != "antigravity" && "${2}" != "cursor" && "${2}" != "codex" && "${2}" != "opencode" && "${2}" != "all" ]]; then
+      if [[ "$#" -ge 2 && "${2}" != -* && "${2}" != "claude" && "${2}" != "antigravity" && "${2}" != "opencode" && "${2}" != "cursor" && "${2}" != "codex" && "${2}" != "copilot" && "${2}" != "all" ]]; then
         PROJECT_DIR="$2"
         shift 2
       else
@@ -243,6 +322,10 @@ while [[ "$#" -gt 0 ]]; do
       ;;
     --link)
       MODE="link"
+      shift
+      ;;
+    --skip-rtk)
+      SKIP_RTK=1
       shift
       ;;
     --uninstall)
@@ -266,7 +349,7 @@ while [[ "$#" -gt 0 ]]; do
 done
 
 if [[ "${#TARGETS[@]}" -eq 0 ]]; then
-  printf 'Error: specify at least one agent (claude, antigravity, cursor, codex, opencode, or all).\n\n' >&2
+  printf 'Error: specify at least one agent (claude, antigravity, opencode, cursor, codex, copilot, or all).\n\n' >&2
   usage >&2
   exit 1
 fi
@@ -298,10 +381,17 @@ for target in "${UNIQUE_TARGETS[@]}"; do
   case "$target" in
     claude)      handle_claude ;;
     antigravity) handle_antigravity ;;
+    opencode)    handle_opencode ;;
     cursor)      handle_cursor ;;
     codex)       handle_codex ;;
-    opencode)    handle_opencode ;;
+    copilot)     handle_copilot ;;
   esac
 done
+
+if [[ "$ACTION" == "install" && "$SKIP_RTK" -eq 0 && -z "$RTK_BIN" ]]; then
+  log ""
+  log "Tip: RTK binary not found. Hooks were installed safely (silent no-op) and will activate once you install RTK:"
+  log "  brew install rtk   # or: cargo install --git https://github.com/rtk-ai/rtk"
+fi
 
 log "Done."
