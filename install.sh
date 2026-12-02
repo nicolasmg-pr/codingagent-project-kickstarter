@@ -39,6 +39,10 @@ PROJECT_DIR=""
 ACTION="install"
 DRY_RUN=0
 SKIP_RTK=0
+CAVEMAN_DEFAULT="keep"
+CAVEMAN_START="<!-- project-kickstart:caveman:start -->"
+CAVEMAN_END="<!-- project-kickstart:caveman:end -->"
+CAVEMAN_BODY=""
 TARGETS=()
 
 usage() {
@@ -58,15 +62,18 @@ AGENTS (one or more, default: none — prints help):
   all           All six coding agents above
 
 OPTIONS:
-  --project [DIR]   Install into a project directory instead of global user config (default DIR: current directory)
-  --link            Symlink files from this repo instead of copying (useful for local development)
-  --skip-rtk        Skip installing RTK hooks/plugins/rules
-  --uninstall       Remove project-kickstart skills, subagents, and RTK hooks from the selected agent(s)
-  --dry-run         Print planned operations without modifying files
-  -h, --help        Show this help message
+  --project [DIR]       Install into a project directory instead of global user config (default DIR: current directory)
+  --link                Symlink files from this repo instead of copying (useful for local development)
+  --skip-rtk            Skip installing RTK hooks/plugins/rules
+  --caveman-default     Install an always-on Caveman rule so sessions start in terse mode by default (toggle off anytime with "normal mode")
+  --no-caveman-default  Remove the always-on Caveman rule without uninstalling the rest of project-kickstart
+  --uninstall           Remove project-kickstart skills, subagents, Caveman default rule, and RTK hooks from the selected agent(s)
+  --dry-run             Print planned operations without modifying files
+  -h, --help            Show this help message
 
 Examples:
   ./install.sh all
+  ./install.sh all --caveman-default
   ./install.sh antigravity opencode
   ./install.sh copilot --project /path/to/my-repo
   ./install.sh cursor --link
@@ -130,6 +137,132 @@ write_file_content() {
   fi
 }
 
+caveman_rule_body() {
+  if [[ -z "$CAVEMAN_BODY" ]]; then
+    CAVEMAN_BODY="$(python3 -c '
+import re, sys
+
+with open(sys.argv[1], "r", encoding="utf-8") as f:
+    text = f.read()
+
+# Strip leading YAML frontmatter
+text = re.sub(r"\A---\r?\n.*?\r?\n---\r?\n*", "", text, count=1, flags=re.DOTALL)
+# Strip leading "# caveman" heading so we can emit a default-mode header
+text = re.sub(r"\A#\s+caveman\s*\r?\n*", "", text, count=1)
+
+header = (
+    "# caveman (default mode)\n\n"
+    "Default to caveman mode in every session until the user says `\"stop caveman\"` or `\"normal mode\"`. "
+    "Re-enable if the user says `/caveman` or `\"caveman mode\"`.\n\n"
+)
+sys.stdout.write(header + text.strip())
+' "${SCRIPT_DIR}/skills/caveman/SKILL.md")"
+  fi
+  printf '%s' "$CAVEMAN_BODY"
+}
+
+caveman_antigravity_rule() {
+  cat <<EOF
+---
+trigger: always_on
+description: Default to terse caveman output mode in every session until the user asks for normal mode.
+---
+
+$(caveman_rule_body)
+EOF
+}
+
+caveman_cursor_rule() {
+  cat <<EOF
+---
+description: Default to terse caveman output mode in every session until the user asks for normal mode.
+alwaysApply: true
+---
+
+$(caveman_rule_body)
+EOF
+}
+
+caveman_copilot_project_rule() {
+  cat <<EOF
+---
+applyTo: "**"
+---
+
+$(caveman_rule_body)
+EOF
+}
+
+upsert_managed_block() {
+  local dst="$1"
+  local content="$2"
+  if [[ "$DRY_RUN" -eq 1 ]]; then
+    printf '[dry-run] upsert caveman block in %q\n' "$dst"
+    return
+  fi
+  mkdir -p "$(dirname "$dst")"
+  printf '%s' "$content" | python3 -c '
+import os, re, sys
+
+dst, start, end = sys.argv[1], sys.argv[2], sys.argv[3]
+body = sys.stdin.read().strip()
+block = f"{start}\n{body}\n{end}\n"
+
+existing = ""
+if os.path.exists(dst):
+    with open(dst, "r", encoding="utf-8") as f:
+        existing = f.read()
+
+pattern = re.compile(re.escape(start) + r".*?" + re.escape(end) + r"\r?\n?", re.DOTALL)
+if pattern.search(existing):
+    new_text = pattern.sub(lambda _: block, existing, count=1)
+elif not existing.strip():
+    new_text = block
+else:
+    new_text = existing.rstrip("\r\n") + "\n\n" + block
+
+new_text = new_text.rstrip("\r\n") + "\n"
+with open(dst, "w", encoding="utf-8") as f:
+    f.write(new_text)
+' "$dst" "$CAVEMAN_START" "$CAVEMAN_END"
+}
+
+remove_managed_block() {
+  local dst="$1"
+  if [[ ! -e "$dst" ]]; then
+    return
+  fi
+  if [[ "$DRY_RUN" -eq 1 ]]; then
+    printf '[dry-run] remove caveman block from %q\n' "$dst"
+    return
+  fi
+  python3 -c '
+import os, re, sys
+
+dst, start, end = sys.argv[1], sys.argv[2], sys.argv[3]
+with open(dst, "r", encoding="utf-8") as f:
+    text = f.read()
+
+m = re.search(re.escape(start) + r".*?" + re.escape(end), text, re.DOTALL)
+if not m:
+    sys.exit(0)
+
+before = text[:m.start()].rstrip(" \t\r\n")
+after = text[m.end():].lstrip("\r\n").rstrip("\r\n")
+
+if not before and not after:
+    os.remove(dst)
+    sys.exit(0)
+elif before and after:
+    new_text = before + "\n\n" + after + "\n"
+else:
+    new_text = (before or after) + "\n"
+
+with open(dst, "w", encoding="utf-8") as f:
+    f.write(new_text)
+' "$dst" "$CAVEMAN_START" "$CAVEMAN_END"
+}
+
 install_skills_dir() {
   local skills_root="$1"
   for skill in "${SKILLS[@]}"; do
@@ -172,6 +305,13 @@ handle_claude() {
     log "-> Claude Code (${base}): ${#SKILLS[@]} skills, ${#AGENTS[@]} agents"
     install_skills_dir "${base}/skills"
     install_agents_dir "${SCRIPT_DIR}/.claude/agents" "${base}/agents" "md"
+    if [[ "$CAVEMAN_DEFAULT" == "enable" ]]; then
+      write_file_content "${base}/rules/caveman.md" "$(caveman_rule_body)"
+      log "   Caveman default: enabled (${base}/rules/caveman.md)"
+    elif [[ "$CAVEMAN_DEFAULT" == "disable" ]]; then
+      remove_item "${base}/rules/caveman.md"
+      log "   Caveman default: removed (${base}/rules/caveman.md)"
+    fi
     if [[ "$SKIP_RTK" -eq 0 ]]; then
       if [[ "$SCOPE" == "global" && -n "$RTK_BIN" ]]; then
         run_cmd "$RTK_BIN" init -g --auto-patch --no-trust-filters </dev/null
@@ -184,6 +324,7 @@ handle_claude() {
     log "-> Uninstalling Claude Code (${base})"
     remove_skills_dir "${base}/skills"
     remove_agents_dir "${base}/agents" "md"
+    remove_item "${base}/rules/caveman.md"
     remove_item "${base}/hooks/rtk-claude.sh"
   fi
 }
@@ -201,6 +342,13 @@ handle_antigravity() {
     install_item "${SCRIPT_DIR}/README.md" "${plugin_dir}/README.md"
     install_skills_dir "${plugin_dir}/skills"
     install_agents_dir "${SCRIPT_DIR}/.antigravity/agents" "${plugin_dir}/agents" "md"
+    if [[ "$CAVEMAN_DEFAULT" == "enable" ]]; then
+      write_file_content "${plugin_dir}/rules/caveman.md" "$(caveman_antigravity_rule)"
+      log "   Caveman default: enabled (${plugin_dir}/rules/caveman.md)"
+    elif [[ "$CAVEMAN_DEFAULT" == "disable" ]]; then
+      remove_item "${plugin_dir}/rules/caveman.md"
+      log "   Caveman default: removed (${plugin_dir}/rules/caveman.md)"
+    fi
     if [[ "$SKIP_RTK" -eq 0 ]]; then
       install_item "${SCRIPT_DIR}/hooks.json" "${plugin_dir}/hooks.json"
       install_item "${SCRIPT_DIR}/hooks/rtk-antigravity.sh" "${plugin_dir}/hooks/rtk-antigravity.sh"
@@ -212,16 +360,25 @@ handle_antigravity() {
 }
 
 handle_opencode() {
-  local base
+  local base agents_md
   if [[ "$SCOPE" == "global" ]]; then
     base="${HOME}/.config/opencode"
+    agents_md="${base}/AGENTS.md"
   else
     base="${PROJECT_DIR}/.opencode"
+    agents_md="${PROJECT_DIR}/AGENTS.md"
   fi
   if [[ "$ACTION" == "install" ]]; then
     log "-> OpenCode (${base}): ${#SKILLS[@]} skills, ${#AGENTS[@]} agents, RTK plugin"
     install_skills_dir "${base}/skills"
     install_agents_dir "${SCRIPT_DIR}/.opencode/agents" "${base}/agents" "md"
+    if [[ "$CAVEMAN_DEFAULT" == "enable" ]]; then
+      upsert_managed_block "$agents_md" "$(caveman_rule_body)"
+      log "   Caveman default: enabled (${agents_md})"
+    elif [[ "$CAVEMAN_DEFAULT" == "disable" ]]; then
+      remove_managed_block "$agents_md"
+      log "   Caveman default: removed (${agents_md})"
+    fi
     if [[ "$SKIP_RTK" -eq 0 ]]; then
       install_item "${SCRIPT_DIR}/.opencode/plugins/rtk.ts" "${base}/plugins/rtk.ts"
     fi
@@ -229,6 +386,7 @@ handle_opencode() {
     log "-> Uninstalling OpenCode (${base})"
     remove_skills_dir "${base}/skills"
     remove_agents_dir "${base}/agents" "md"
+    remove_managed_block "$agents_md"
     remove_item "${base}/plugins/rtk.ts"
   fi
 }
@@ -244,6 +402,13 @@ handle_cursor() {
     log "-> Cursor (${base}): ${#SKILLS[@]} skills, ${#AGENTS[@]} agents, RTK hook"
     install_skills_dir "${base}/skills"
     install_agents_dir "${SCRIPT_DIR}/.cursor/agents" "${base}/agents" "md"
+    if [[ "$CAVEMAN_DEFAULT" == "enable" ]]; then
+      write_file_content "${base}/rules/caveman.mdc" "$(caveman_cursor_rule)"
+      log "   Caveman default: enabled (${base}/rules/caveman.mdc)"
+    elif [[ "$CAVEMAN_DEFAULT" == "disable" ]]; then
+      remove_item "${base}/rules/caveman.mdc"
+      log "   Caveman default: removed (${base}/rules/caveman.mdc)"
+    fi
     if [[ "$SKIP_RTK" -eq 0 ]]; then
       install_item "${SCRIPT_DIR}/.cursor/hooks/rtk-cursor.sh" "${base}/hooks/rtk-cursor.sh"
       local cursor_cmd
@@ -281,6 +446,7 @@ EOF
     log "-> Uninstalling Cursor (${base})"
     remove_skills_dir "${base}/skills"
     remove_agents_dir "${base}/agents" "md"
+    remove_item "${base}/rules/caveman.mdc"
     remove_item "${base}/hooks/rtk-cursor.sh"
     if [[ -f "${base}/hooks.json" ]] && grep -q "rtk-cursor\.sh" "${base}/hooks.json" 2>/dev/null; then
       log "   Note: ${base}/hooks.json still references rtk-cursor.sh; remove that entry if no longer needed."
@@ -289,18 +455,31 @@ EOF
 }
 
 handle_codex() {
-  local skills_base agents_base
+  local skills_base agents_base codex_home agents_md
   if [[ "$SCOPE" == "global" ]]; then
     skills_base="${HOME}/.agents/skills"
-    agents_base="${CODEX_HOME:-${HOME}/.codex}/agents"
+    codex_home="${CODEX_HOME:-${HOME}/.codex}"
+    agents_base="${codex_home}/agents"
   else
     skills_base="${PROJECT_DIR}/.agents/skills"
+    codex_home="${PROJECT_DIR}"
     agents_base="${PROJECT_DIR}/.codex/agents"
   fi
+  agents_md="${codex_home}/AGENTS.md"
   if [[ "$ACTION" == "install" ]]; then
     log "-> Codex (skills: ${skills_base}, agents: ${agents_base}): ${#SKILLS[@]} skills, ${#AGENTS[@]} agents"
     install_skills_dir "${skills_base}"
     install_agents_dir "${SCRIPT_DIR}/.codex/agents" "${agents_base}" "toml"
+    if [[ "$CAVEMAN_DEFAULT" == "enable" ]]; then
+      upsert_managed_block "$agents_md" "$(caveman_rule_body)"
+      log "   Caveman default: enabled (${agents_md})"
+      if [[ -s "${codex_home}/AGENTS.override.md" ]]; then
+        log "   Note: ${codex_home}/AGENTS.override.md exists and takes precedence over AGENTS.md in Codex."
+      fi
+    elif [[ "$CAVEMAN_DEFAULT" == "disable" ]]; then
+      remove_managed_block "$agents_md"
+      log "   Caveman default: removed (${agents_md})"
+    fi
     if [[ "$SKIP_RTK" -eq 0 && -n "$RTK_BIN" ]]; then
       if [[ "$SCOPE" == "global" ]]; then
         run_cmd "$RTK_BIN" init -g --codex </dev/null
@@ -316,6 +495,7 @@ handle_codex() {
     log "-> Uninstalling Codex (skills: ${skills_base}, agents: ${agents_base})"
     remove_skills_dir "${skills_base}"
     remove_agents_dir "${agents_base}" "toml"
+    remove_managed_block "$agents_md"
   fi
 }
 
@@ -330,6 +510,23 @@ handle_copilot() {
     log "-> GitHub Copilot (${base}): ${#SKILLS[@]} skills, ${#AGENTS[@]} agents, RTK hook"
     install_skills_dir "${base}/skills"
     install_agents_dir "${SCRIPT_DIR}/com.github.copilot/agents" "${base}/agents" "agent.md"
+    if [[ "$CAVEMAN_DEFAULT" == "enable" ]]; then
+      if [[ "$SCOPE" == "global" ]]; then
+        upsert_managed_block "${base}/copilot-instructions.md" "$(caveman_rule_body)"
+        log "   Caveman default: enabled (${base}/copilot-instructions.md)"
+      else
+        write_file_content "${base}/instructions/caveman.instructions.md" "$(caveman_copilot_project_rule)"
+        log "   Caveman default: enabled (${base}/instructions/caveman.instructions.md)"
+      fi
+    elif [[ "$CAVEMAN_DEFAULT" == "disable" ]]; then
+      if [[ "$SCOPE" == "global" ]]; then
+        remove_managed_block "${base}/copilot-instructions.md"
+        log "   Caveman default: removed (${base}/copilot-instructions.md)"
+      else
+        remove_item "${base}/instructions/caveman.instructions.md"
+        log "   Caveman default: removed (${base}/instructions/caveman.instructions.md)"
+      fi
+    fi
     if [[ "$SKIP_RTK" -eq 0 ]]; then
       install_item "${SCRIPT_DIR}/com.github.copilot/hooks/rtk-copilot.sh" "${base}/hooks/rtk-copilot.sh"
       local copilot_cmd copilot_cmd_json
@@ -371,6 +568,11 @@ EOF
     log "-> Uninstalling GitHub Copilot (${base})"
     remove_skills_dir "${base}/skills"
     remove_agents_dir "${base}/agents" "agent.md"
+    if [[ "$SCOPE" == "global" ]]; then
+      remove_managed_block "${base}/copilot-instructions.md"
+    else
+      remove_item "${base}/instructions/caveman.instructions.md"
+    fi
     remove_item "${base}/hooks/rtk-copilot.sh"
     remove_item "${base}/hooks/rtk-rewrite.json"
   fi
@@ -409,6 +611,22 @@ while [[ "$#" -gt 0 ]]; do
       SKIP_RTK=1
       shift
       ;;
+    --caveman-default)
+      if [[ "$CAVEMAN_DEFAULT" == "disable" ]]; then
+        printf 'Error: Cannot combine --caveman-default with --no-caveman-default.\n' >&2
+        exit 1
+      fi
+      CAVEMAN_DEFAULT="enable"
+      shift
+      ;;
+    --no-caveman-default)
+      if [[ "$CAVEMAN_DEFAULT" == "enable" ]]; then
+        printf 'Error: Cannot combine --caveman-default with --no-caveman-default.\n' >&2
+        exit 1
+      fi
+      CAVEMAN_DEFAULT="disable"
+      shift
+      ;;
     --uninstall)
       ACTION="uninstall"
       shift
@@ -432,6 +650,11 @@ done
 if [[ "${#TARGETS[@]}" -eq 0 ]]; then
   printf 'Error: specify at least one agent (claude, antigravity, opencode, cursor, codex, copilot, or all).\n\n' >&2
   usage >&2
+  exit 1
+fi
+
+if [[ "$ACTION" == "uninstall" && "$CAVEMAN_DEFAULT" == "enable" ]]; then
+  printf 'Error: Cannot combine --caveman-default with --uninstall.\n' >&2
   exit 1
 fi
 

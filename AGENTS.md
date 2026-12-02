@@ -29,7 +29,7 @@ Run validation after any change to manifests, `skills/*/SKILL.md`, subagent file
 - `skills/<name>/SKILL.md` — shared Agent Skills: YAML frontmatter (`name`, `description`, optional `argument-hint`) + numbered-step instructions
 - `skills/<name>/references/` — supporting templates/docs a skill links to by relative path (e.g. `[references/foo.md](references/foo.md)`, matching this repo's convention)
 - `.claude/agents/<name>.md` — Claude Code subagents: frontmatter (`name`, `description`, `tools`, `model: haiku`) + a short system prompt
-- `install.sh` — cross-agent installer that auto-discovers all `skills/*/` and `agents/*.md` and installs native RTK hooks/plugins
+- `install.sh` — cross-agent installer that auto-discovers all `skills/*/` and `agents/*.md`, installs native RTK hooks/plugins, and optionally enables always-on Caveman rules via `--caveman-default`
 
 `.claude-plugin/plugin.json` intentionally omits `version` — every commit to `main` is treated as a new version in Claude Code (`/plugin update project-kickstart`).
 

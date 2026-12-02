@@ -52,8 +52,27 @@ Check savings with `rtk gain` or `rtk gain --history`. Uninstall RTK hooks with 
 
 The MIT-licensed `caveman` skill is bundled directly in this plugin at `skills/caveman/SKILL.md` — no separate install needed.
 
-- Activate: `/caveman`, `"caveman mode"`, `"talk like caveman"`, or `"less tokens"`
+- Activate on demand: `/caveman`, `"caveman mode"`, `"talk like caveman"`, or `"less tokens"`
 - Deactivate: `"stop caveman"` or `"normal mode"`
+
+### Enable Caveman by default (always-on rule across all 6 agents)
+
+Pass `--caveman-default` to `install.sh` to install an always-on Caveman rule (and `--no-caveman-default` to remove it without uninstalling the rest of `project-kickstart`):
+
+```bash
+./install.sh all --caveman-default
+./install.sh antigravity --caveman-default
+./install.sh all --no-caveman-default
+```
+
+Always-on rule targets per agent (global / `--project <DIR>`):
+
+- **Claude Code**: `~/.claude/rules/caveman.md` / `<DIR>/.claude/rules/caveman.md`
+- **Antigravity**: `~/.gemini/config/plugins/project-kickstart/rules/caveman.md` / `<DIR>/.agents/plugins/project-kickstart/rules/caveman.md`
+- **OpenCode**: managed marker block in `~/.config/opencode/AGENTS.md` / `<DIR>/AGENTS.md`
+- **Cursor**: `~/.cursor/rules/caveman.mdc` / `<DIR>/.cursor/rules/caveman.mdc` (`alwaysApply: true`)
+- **Codex**: managed marker block in `${CODEX_HOME:-~/.codex}/AGENTS.md` / `<DIR>/AGENTS.md`
+- **GitHub Copilot**: managed marker block in `~/.copilot/copilot-instructions.md` / `<DIR>/.github/instructions/caveman.instructions.md` (`applyTo: "**"`)
 
 To update from upstream standalone:
 

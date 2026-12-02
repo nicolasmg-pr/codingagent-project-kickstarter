@@ -41,12 +41,12 @@ Motion and design-engineering skills (vendored from [emilkowalski/skills](https:
 
 | Coding Agent | Manifest / Discovery | Native Subagents | Native RTK Integration | Caveman |
 | :--- | :--- | :--- | :--- | :--- |
-| **Claude Code** | `.claude-plugin/plugin.json` + `marketplace.json` | `.claude/agents/*.md` (`model: haiku`) | `hooks/hooks.json` + `rtk-claude.sh` (`PreToolUse`) | Bundled skill |
-| **Antigravity** | `.antigravity-plugin/plugin.json` + root `plugin.json` | `.antigravity/agents/*.md` (`subagent: true`, `model: flash`) | `hooks.json` + `hooks/rtk-antigravity.sh` (`PreToolUse` overwrite) | Bundled skill |
-| **OpenCode** | Standard `skills/` (`~/.config/opencode/skills/`) | `.opencode/agents/*.md` (`mode: subagent`) | `.opencode/plugins/rtk.ts` (`tool.execute.before`) | Bundled skill |
-| **Cursor** | `.cursor-plugin/plugin.json` + `marketplace.json` | `.cursor/agents/*.md` (`model: fast`) | `.cursor/hooks.json` + `rtk-cursor.sh` (`preToolUse`) | Bundled skill |
-| **Codex** | Root `plugin.json` + `.codex-plugin/plugin.json` + `.agents/plugins/marketplace.json` | `.codex/agents/*.toml` (`model_reasoning_effort = "low"`) | `rtk init -g --codex` (`RTK.md` + `AGENTS.md`) | Bundled skill |
-| **GitHub Copilot** | Root `plugin.json` (`extensions.com.github.copilot`) | `com.github.copilot/agents/*.agent.md` | `com.github.copilot/hooks/hooks.json` + `rtk-copilot.sh` (`PreToolUse`) | Bundled skill |
+| **Claude Code** | `.claude-plugin/plugin.json` + `marketplace.json` | `.claude/agents/*.md` (`model: haiku`) | `hooks/hooks.json` + `rtk-claude.sh` (`PreToolUse`) | Bundled skill; `--caveman-default` -> `rules/caveman.md` |
+| **Antigravity** | `.antigravity-plugin/plugin.json` + root `plugin.json` | `.antigravity/agents/*.md` (`subagent: true`, `model: flash`) | `hooks.json` + `hooks/rtk-antigravity.sh` (`PreToolUse` overwrite) | Bundled skill; `--caveman-default` -> plugin `rules/caveman.md` |
+| **OpenCode** | Standard `skills/` (`~/.config/opencode/skills/`) | `.opencode/agents/*.md` (`mode: subagent`) | `.opencode/plugins/rtk.ts` (`tool.execute.before`) | Bundled skill; `--caveman-default` -> `AGENTS.md` block |
+| **Cursor** | `.cursor-plugin/plugin.json` + `marketplace.json` | `.cursor/agents/*.md` (`model: fast`) | `.cursor/hooks.json` + `rtk-cursor.sh` (`preToolUse`) | Bundled skill; `--caveman-default` -> `rules/caveman.mdc` |
+| **Codex** | Root `plugin.json` + `.codex-plugin/plugin.json` + `.agents/plugins/marketplace.json` | `.codex/agents/*.toml` (`model_reasoning_effort = "low"`) | `rtk init -g --codex` (`RTK.md` + `AGENTS.md`) | Bundled skill; `--caveman-default` -> `AGENTS.md` block |
+| **GitHub Copilot** | Root `plugin.json` (`extensions.com.github.copilot`) | `com.github.copilot/agents/*.agent.md` | `com.github.copilot/hooks/hooks.json` + `rtk-copilot.sh` (`PreToolUse`) | Bundled skill; `--caveman-default` -> `copilot-instructions.md` / `caveman.instructions.md` |
 
 ## Install
 
@@ -71,6 +71,9 @@ cd codingagent-project-kickstarter
 # Install globally for all 6 agents:
 ./install.sh all
 
+# Install globally and enable Caveman by default across all 6 agents:
+./install.sh all --caveman-default
+
 # Or pick specific agents:
 ./install.sh antigravity opencode
 ./install.sh claude cursor codex copilot
@@ -78,8 +81,9 @@ cd codingagent-project-kickstarter
 # Or install into a specific project directory:
 ./install.sh opencode copilot --project /path/to/your-project
 
-# Options: --link (symlinks), --skip-rtk, --dry-run, --uninstall
+# Options: --link (symlinks), --skip-rtk, --caveman-default, --no-caveman-default, --dry-run, --uninstall
 ./install.sh all --link
+./install.sh all --no-caveman-default
 ./install.sh all --uninstall
 ```
 
@@ -164,7 +168,8 @@ npx skills add nicolasmg-pr/codingagent-project-kickstarter -g
 ## Use
 
 - Start a new project: say `"start a new project"` or invoke `project-kickoff` (`/project-kickstart:project-kickoff my-app` in Claude Code).
-- Toggle terse output: say `"caveman mode"` / `/caveman`, and `"normal mode"` to turn it off.
+- Toggle terse output per session: say `"caveman mode"` / `/caveman`, and `"normal mode"` to turn it off.
+- Enable Caveman by default across sessions: `./install.sh all --caveman-default` (disable later with `--no-caveman-default`).
 - Check RTK savings anytime: `rtk gain`.
 - Other skills (`feature-start`, `fresh-docs`, `context-hygiene`, `caching-strategy`, `retrieval-quality`, `solution-critique`, `stack-audit`, etc.) auto-trigger from their descriptions or can be invoked directly.
 
