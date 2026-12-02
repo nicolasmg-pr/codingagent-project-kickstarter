@@ -15,34 +15,37 @@ def find_rtk():
             return candidate
     return None
 
-def noop():
-    sys.stdout.write("{}\n")
+def respond(decision, overwrite=None):
+    out = {"decision": decision}
+    if overwrite:
+        out["overwrite"] = overwrite
+    sys.stdout.write(json.dumps(out) + "\n")
     sys.exit(0)
-
-rtk_bin = find_rtk()
-if not rtk_bin:
-    noop()
 
 try:
     payload = json.load(sys.stdin)
 except Exception:
-    noop()
+    respond("ask")
 
 args = (payload.get("toolCall") or {}).get("args") or {}
 cmd = args.get("CommandLine")
-if not isinstance(cmd, str) or not cmd.strip():
-    noop()
+bypass = bool(args.get("BypassSandbox"))
 
-# Never auto-allow unsandboxed commands via this hook
-if args.get("BypassSandbox"):
-    noop()
-
-# Never auto-allow mutating remote/destructive commands; let normal policy handle them
 MUTATING_RE = re.compile(
     r"^\s*(?:git\s+(?:push|commit|reset|checkout|switch|merge|rebase|cherry-pick|revert|clean|stash\s+(?:drop|clear)|branch\s+-[dD]|tag\s+-d)|docker\s+(?:rm|rmi|stop|kill|prune|system\s+prune)|kubectl\s+(?:delete|apply|patch|replace))\b"
 )
-if MUTATING_RE.search(cmd):
-    noop()
+is_mutating = isinstance(cmd, str) and bool(MUTATING_RE.search(cmd))
+
+# Never auto-allow unsandboxed or mutating commands; preserve user approval prompt
+if bypass or is_mutating:
+    respond("ask")
+
+if not isinstance(cmd, str) or not cmd.strip():
+    respond("allow")
+
+rtk_bin = find_rtk()
+if not rtk_bin:
+    respond("allow")
 
 try:
     proc = subprocess.run(
@@ -53,19 +56,14 @@ try:
     )
     rewritten = proc.stdout.strip()
 except Exception:
-    noop()
+    respond("allow")
 
 if not rewritten or rewritten == cmd:
-    noop()
+    respond("allow")
 
 # Ensure the rewritten command resolves rtk even if ~/.cargo/bin is not in default PATH
 if rewritten.startswith("rtk ") and shutil.which("rtk") is None:
     rewritten = f"{rtk_bin} {rewritten[4:]}"
 
-sys.stdout.write(json.dumps({
-    "decision": "allow",
-    "overwrite": {
-        "CommandLine": rewritten,
-    },
-}) + "\n")
+respond("allow", {"CommandLine": rewritten})
 '

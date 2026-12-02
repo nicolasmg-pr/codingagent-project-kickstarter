@@ -65,8 +65,8 @@ rtk gain   # verify
 Clone the repo and run [`install.sh`](./install.sh) for any combination of agents (`install.sh` auto-discovers every skill in `skills/`):
 
 ```bash
-git clone https://github.com/nicolasmg-pr/claudecode-project-kickstarter.git
-cd claudecode-project-kickstarter
+git clone https://github.com/nicolasmg-pr/codingagent-project-kickstarter.git
+cd codingagent-project-kickstarter
 
 # Install globally for all 6 agents:
 ./install.sh all
@@ -88,11 +88,11 @@ cd claudecode-project-kickstarter
 #### Claude Code
 
 ```text
-/plugin marketplace add nicolasmg-pr/claudecode-project-kickstarter
+/plugin marketplace add nicolasmg-pr/codingagent-project-kickstarter
 /plugin install project-kickstart@niko-plugins
 ```
 
-Local clone: `/plugin marketplace add /path/to/claudecode-project-kickstarter`.
+Local clone: `/plugin marketplace add /path/to/codingagent-project-kickstarter`.
 Updates: `version` is intentionally unset in `.claude-plugin/plugin.json`, so every commit to `main` is a new version — update with `/plugin update project-kickstart`.
 
 #### Google Antigravity
@@ -106,7 +106,7 @@ Install the full native bundle (manifest + all 18 skills including Caveman + nat
 Or via Antigravity CLI:
 
 ```bash
-agy plugin install https://github.com/nicolasmg-pr/claudecode-project-kickstarter
+agy plugin install https://github.com/nicolasmg-pr/codingagent-project-kickstarter
 ```
 
 #### OpenCode
@@ -130,7 +130,7 @@ Add the repository as a Cursor plugin/marketplace source (reads `.cursor-plugin/
 Install skills via the Codex plugin marketplace:
 
 ```bash
-codex plugin marketplace add nicolasmg-pr/claudecode-project-kickstarter
+codex plugin marketplace add nicolasmg-pr/codingagent-project-kickstarter
 codex plugin add project-kickstart@niko-plugins
 ```
 
@@ -145,7 +145,7 @@ To also install the native TOML subagents (`~/.codex/agents/*.toml`) and RTK ins
 Install natively via GitHub Copilot CLI (reads root `plugin.json` + `com.github.copilot/`):
 
 ```bash
-copilot plugin install https://github.com/nicolasmg-pr/claudecode-project-kickstarter
+copilot plugin install https://github.com/nicolasmg-pr/codingagent-project-kickstarter
 ```
 
 Or install locally (global `~/.copilot/` or project `.github/`):
@@ -158,7 +158,7 @@ Or install locally (global `~/.copilot/` or project `.github/`):
 #### Skills-only install (all 6 agents via Skills CLI)
 
 ```bash
-npx skills add nicolasmg-pr/claudecode-project-kickstarter -g
+npx skills add nicolasmg-pr/codingagent-project-kickstarter -g
 ```
 
 ## Use

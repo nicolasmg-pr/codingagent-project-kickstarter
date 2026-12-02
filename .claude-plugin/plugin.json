@@ -7,8 +7,8 @@
     "email": "nicolas.mendez.gonzalez@gmail.com",
     "url": "https://github.com/nicolasmg-pr"
   },
-  "repository": "https://github.com/nicolasmg-pr/claudecode-project-kickstarter",
-  "homepage": "https://github.com/nicolasmg-pr/claudecode-project-kickstarter",
+  "repository": "https://github.com/nicolasmg-pr/codingagent-project-kickstarter",
+  "homepage": "https://github.com/nicolasmg-pr/codingagent-project-kickstarter",
   "license": "MIT",
   "keywords": ["scaffolding", "token-saving", "rtk", "caveman", "context-hygiene", "git-workflow", "project-setup", "multi-agent"]
 }
